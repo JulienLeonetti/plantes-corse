@@ -20,13 +20,29 @@
   </script>
 </head>
 <body>
+  <aside class="desktop-sidebar" aria-label="Maquis, espace de navigation">
+    <a class="brand" href="#scanner" aria-label="Maquis, accueil">
+      <span class="brand-mark" aria-hidden="true"><i data-lucide="flower-2" aria-hidden="true"></i></span>
+      <span>maquis<span class="brand-dot">.</span></span>
+    </a>
+    <p class="sidebar-caption">LE CARNET BOTANIQUE<br>DES PLANTES DE CORSE</p>
+    <nav class="desktop-nav" aria-label="Navigation principale sur ordinateur">
+      <button type="button" data-view="plantes"><i data-lucide="leaf" aria-hidden="true"></i><span>Plantes</span><i class="nav-indicator" data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+      <button type="button" data-view="scanner" class="sidebar-scan is-active" aria-current="page"><i data-lucide="scan-line" aria-hidden="true"></i><span>Scanner</span><i class="nav-indicator" data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+      <button type="button" data-view="carte"><i data-lucide="map" aria-hidden="true"></i><span>Carte</span><i class="nav-indicator" data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+    </nav>
+    <div class="sidebar-footer">
+      <p>La Corse,<br><em>au fil des rencontres.</em></p>
+      <button class="account-button" data-account type="button"><i data-lucide="user-round" aria-hidden="true"></i><span>Mon compte</span></button>
+    </div>
+  </aside>
   <div class="app-shell">
     <header class="site-header">
       <a class="brand" href="#scanner" aria-label="Maquis, accueil">
-        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span class="brand-mark" aria-hidden="true"><i data-lucide="flower-2" aria-hidden="true"></i></span>
         <span>maquis<span class="brand-dot">.</span></span>
       </a>
-      <button id="account-button" class="account-button" type="button">Mon compte</button>
+      <button id="account-button" class="account-button" data-account type="button"><i data-lucide="user-round" aria-hidden="true"></i><span>Mon compte</span></button>
     </header>
 
     <main>
@@ -38,18 +54,19 @@
             <p class="hero-description">Une promenade en Corse devient un carnet de découvertes. Photographiez une plante et laissez-vous guider.</p>
             <div class="hero-actions">
               <button class="button button-primary" id="hero-scan" type="button">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V6a2 2 0 0 1 2-2h3m6 0h3a2 2 0 0 1 2 2v3M4 15v3a2 2 0 0 0 2 2h3m6 0h3a2 2 0 0 0 2-2v-3M8 12h8"/></svg>
+                <i data-lucide="scan-line" aria-hidden="true"></i>
                 Découvrir une plante
               </button>
               <span class="hero-note">CAMÉRA OU GALERIE</span>
             </div>
+            <button class="text-link guided-access" type="button" data-guided><i data-lucide="compass" aria-hidden="true"></i>Recherche guidée : trouver une plante</button>
           </div>
           <div class="hero-art" role="img" aria-label="Illustration de branches d'immortelle dans le maquis corse">
             <div class="hero-art-sun"></div>
             <div class="hero-art-hill hill-back"></div>
             <div class="hero-art-hill hill-front"></div>
             <img src="images/immortelle.svg" alt="">
-            <span class="art-label">01 / LE MAQUIS CORSE</span>
+            <span class="art-label">L’IMMORTELLE DU MAQUIS</span>
           </div>
         </div>
 
@@ -60,19 +77,19 @@
 
         <div class="feature-grid">
           <article class="feature-card feature-card-guide">
-            <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4.8 0-8 3.6-8 8 0 5 4 8 8 10 4-2 8-5 8-10 0-4.4-3.2-8-8-8Zm0 4v8m-3-3 3 3 3-3"/></svg></div>
+            <div class="feature-icon"><i data-lucide="scan-search" aria-hidden="true"></i></div>
             <span class="feature-number">01</span>
             <h3>Regardez de plus près</h3>
             <p>Une photo suffit pour commencer à explorer les plantes du maquis.</p>
           </article>
           <article class="feature-card feature-card-voice">
-            <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6m4-9v12m4-15v18m4-15v12m4-9v6"/></svg></div>
+            <div class="feature-icon"><i data-lucide="audio-lines" aria-hidden="true"></i></div>
             <span class="feature-number">02</span>
             <h3>Écoutez le berger</h3>
             <p>Caractéristiques, floraison ou légendes : choisissez ce qui vous intrigue.</p>
           </article>
           <article class="feature-card feature-card-memory">
-            <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Zm0-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg></div>
+            <div class="feature-icon"><i data-lucide="map-pin" aria-hidden="true"></i></div>
             <span class="feature-number">03</span>
             <h3>Gardez une trace</h3>
             <p>Votre photo, votre lieu, votre histoire : chaque rencontre rejoint l'herbier.</p>
@@ -80,22 +97,27 @@
         </div>
 
         <div class="discovery-strip">
-          <span class="strip-symbol" aria-hidden="true">✳</span>
+          <span class="strip-symbol" aria-hidden="true"><i data-lucide="sprout" aria-hidden="true"></i></span>
           <div><strong>La nature se découvre à son rythme.</strong><span id="mode-description">Connectez-vous pour enregistrer vos découvertes, ou essayez le mode démo.</span></div>
-          <button class="text-link" type="button" data-view="plantes">Voir l'herbier <span aria-hidden="true">↗</span></button>
+          <button class="text-link" type="button" data-view="plantes">Voir l'herbier <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
         </div>
       </section>
 
       <section id="view-plantes" class="view" hidden aria-labelledby="plantes-title">
-        <div class="page-intro"><p class="eyebrow">VOTRE CARNET DE NATURE</p><h1 id="plantes-title">Mon <em>herbier.</em></h1><p id="inventory-subtitle">Vos découvertes personnelles.</p></div>
-        <div class="inventory-toolbar"><span id="inventory-count">0 découverte</span><button class="button button-outline button-small" type="button" data-view="scanner">+ Découvrir</button></div>
+        <div class="inventory-heading">
+          <img class="inventory-botanical" src="images/immortelle.svg" alt="" aria-hidden="true">
+          <div class="page-intro"><p class="eyebrow">VOTRE CARNET DE NATURE</p><h1 id="plantes-title">Mon <em>herbier.</em></h1><p id="inventory-subtitle">Vos découvertes personnelles.</p></div>
+          <div class="inventory-toolbar"><div class="inventory-totals"><span id="inventory-count">0 observation</span><span id="inventory-species">0 espèce différente</span></div><button class="button button-outline button-small" type="button" data-view="scanner"><i data-lucide="plus" aria-hidden="true"></i>Découvrir</button></div>
+        </div>
         <div id="inventory-list" class="inventory-grid"></div>
-        <div id="inventory-empty" class="empty-state" hidden><span aria-hidden="true">✳</span><h2>Votre herbier attend sa première plante.</h2><p>Prenez une photo pour commencer votre collection corse.</p><button class="button button-primary" type="button" data-view="scanner">Scanner une plante</button></div>
+        <button class="text-link guided-access" type="button" data-guided><i data-lucide="compass" aria-hidden="true"></i>Explorer le catalogue avec le berger</button>
+        <div id="photo-cleanup" class="notice" hidden><p id="photo-cleanup-message" role="status"></p><button id="retry-photo-cleanup" class="button button-outline" type="button">Réessayer la suppression des photos</button></div>
+        <div id="inventory-empty" class="empty-state" hidden><span aria-hidden="true"><i data-lucide="sprout" aria-hidden="true"></i></span><h2>Votre herbier attend sa première plante.</h2><p>Prenez une photo pour commencer votre collection corse.</p><button class="button button-primary" type="button" data-view="scanner">Scanner une plante</button></div>
       </section>
 
       <section id="view-carte" class="view" hidden aria-labelledby="carte-title">
         <div class="page-intro"><p class="eyebrow">SUR LES SENTIERS DE CORSE</p><h1 id="carte-title">La carte <em>des trouvailles.</em></h1><p>Retrouvez les plantes découvertes et les lieux où vous les avez croisées.</p></div>
-        <div class="map-layout"><div id="map" role="application" aria-label="Carte interactive des découvertes en Corse"></div><div class="map-side"><span class="map-side-kicker">VOTRE PARCOURS</span><strong id="map-count">0 lieu enregistré</strong><p>Les découvertes avec une position GPS apparaissent sur la carte.</p><div class="map-legend"><span></span> Mes découvertes</div></div></div>
+        <div class="map-layout"><div id="map" role="application" aria-label="Carte interactive des découvertes en Corse"></div><div class="map-side"><span class="map-side-kicker">VOTRE PARCOURS</span><strong id="map-count">0 lieu enregistré</strong><p>Retrouvez vos découvertes et la ville ou le village le plus proche.</p><div class="map-legend"><span></span> Mes découvertes</div></div></div>
         <p id="map-message" class="map-message" role="status"></p>
       </section>
     </main>
@@ -103,15 +125,15 @@
 
   <!-- La navigation principale comporte volontairement trois boutons seulement. -->
   <nav class="bottom-nav" aria-label="Navigation principale">
-    <button type="button" data-view="plantes" aria-label="Plantes, ouvrir l'herbier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C10 4 5 7 5 14a6 6 0 0 0 6 6c7 0 10-5 9-16ZM4 20c3-4 7-7 12-10"/></svg><span>Plantes</span></button>
-    <button type="button" data-view="scanner" class="nav-scan is-active" aria-label="Scanner, photographier une plante" aria-current="page"><span class="nav-scan-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V6a2 2 0 0 1 2-2h3m6 0h3a2 2 0 0 1 2 2v3M4 15v3a2 2 0 0 0 2 2h3m6 0h3a2 2 0 0 0 2-2v-3M8 12h8"/></svg></span><span>Scanner</span></button>
-    <button type="button" data-view="carte" aria-label="Carte, voir les découvertes sur la carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6Zm6-2v14m6-12v14m3-10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span>Carte</span></button>
+    <button type="button" data-view="plantes" aria-label="Plantes, ouvrir l'herbier"><span class="nav-icon"><i data-lucide="leaf" aria-hidden="true"></i></span><span>Plantes</span></button>
+    <button type="button" data-view="scanner" class="is-active" aria-label="Scanner, photographier une plante" aria-current="page"><span class="nav-icon"><i data-lucide="scan-line" aria-hidden="true"></i></span><span>Scanner</span></button>
+    <button type="button" data-view="carte" aria-label="Carte, voir les découvertes sur la carte"><span class="nav-icon"><i data-lucide="map" aria-hidden="true"></i></span><span>Carte</span></button>
   </nav>
 
   <div id="scan-dialog" class="dialog-backdrop" hidden>
-    <section class="dialog scan-dialog" role="dialog" aria-modal="true" aria-labelledby="scan-dialog-title">
-      <header class="scanner-header"><button class="scanner-back" type="button" data-close aria-label="Retour">←</button><div><p class="eyebrow">NOUVELLE DÉCOUVERTE</p><h2 id="scan-dialog-title">Scanner une plante</h2></div></header>
-      <div class="scanner-idle" aria-hidden="true"><svg viewBox="0 0 80 80"><path d="M64 14C31 15 17 31 18 51a20 20 0 0 0 20 18c21 0 29-17 26-55ZM15 67c11-16 24-28 39-37"/></svg><span>Le maquis à portée de regard</span></div>
+    <section class="dialog scan-dialog" role="dialog" aria-modal="false" aria-labelledby="scan-dialog-title">
+      <header class="scanner-header"><button class="scanner-back" type="button" data-close aria-label="Retour"><i data-lucide="arrow-left" aria-hidden="true"></i></button><div><p class="eyebrow">NOUVELLE DÉCOUVERTE</p><h2 id="scan-dialog-title">Scanner une plante</h2></div></header>
+      <div class="scanner-idle" aria-hidden="true"><i data-lucide="leaf" aria-hidden="true"></i><span>Le maquis à portée de regard</span></div>
       <div id="scanner-live" class="scanner-live" hidden>
         <video id="scanner-video" autoplay muted playsinline aria-label="Vue en direct de la caméra"></video>
         <div class="scanner-sight" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -120,11 +142,11 @@
       </div>
       <div class="scanner-bottom"><p class="scanner-intro">Photographiez une plante ou choisissez une image depuis votre appareil.</p>
         <label id="demo-choice" class="demo-choice" for="demo-plant" hidden>Mode démo · plante simulée<select id="demo-plant"><option value="">Choisir une plante</option><option value="immortelle">Immortelle</option><option value="nepita">Nepita</option><option value="myrte">Myrte</option><option value="arbousier">Arbousier</option></select></label>
-        <div class="upload-actions"><button id="take-photo" class="upload-choice" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4v13H4V7Zm8 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/></svg><strong>Activer la caméra</strong><span>Flux vidéo en direct</span></button><button id="import-photo" class="upload-choice" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4V4Zm3 12 4-4 3 3 2-2 3 3M8 9h.01"/></svg><strong>Importer une image</strong><span>Ouvrir la galerie</span></button></div>
+        <div class="upload-actions"><button id="take-photo" class="upload-choice" type="button"><i data-lucide="camera" aria-hidden="true"></i><strong>Activer la caméra</strong><span>Flux vidéo en direct</span></button><button id="import-photo" class="upload-choice" type="button"><i data-lucide="image" aria-hidden="true"></i><strong>Importer une image</strong><span>Ouvrir la galerie</span></button></div>
       <input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
       <input id="gallery-input" type="file" accept="image/*" hidden>
       <div id="preview-area" class="preview-area" hidden><img id="photo-preview" alt="Aperçu de votre photo"><div class="preview-controls"><span class="preview-label">Votre photo</span><p>Cette photo sera conservée sur votre carte de découverte après validation.</p></div></div>
-      <div id="scan-progress" class="scan-progress" role="status" hidden><span class="spinner" aria-hidden="true"></span><span id="scan-status">Analyse de la plante…</span></div>
+      <div id="scan-progress" class="scan-progress" role="status" hidden><i data-lucide="loader-circle" class="icon-spin" aria-hidden="true"></i><span id="scan-status">Analyse de la plante…</span></div>
       <div id="scan-error-card" class="scan-error-card" hidden><p id="scan-error" class="form-message" role="alert"></p><button id="retry-button" class="button button-outline" type="button" hidden>Réessayer</button></div>
       </div>
     </section>
@@ -141,41 +163,95 @@
           <img id="berger-fallback" src="images/berger.svg" alt="Illustration du berger" hidden>
           <span class="guide-mouth" aria-hidden="true"></span>
         </div>
-        <div id="berger-loading" class="encounter-loading" role="status"><span class="spinner" aria-hidden="true"></span> Chargement du berger…</div>
+        <div id="berger-loading" class="encounter-loading" role="status"><i data-lucide="loader-circle" class="icon-spin" aria-hidden="true"></i> Chargement du berger…</div>
       </div>
       <div class="encounter-hud">
-        <div class="encounter-top"><span class="encounter-kicker">✳ RENCONTRE DANS LE MAQUIS</span><button id="exit-encounter" class="encounter-close" type="button">Quitter <span aria-hidden="true">×</span></button></div>
+        <div class="encounter-top"><span class="encounter-kicker"><i data-lucide="sprout" aria-hidden="true"></i> RENCONTRE DANS LE MAQUIS</span><button id="exit-encounter" class="encounter-close" type="button">Quitter <i data-lucide="x" aria-hidden="true"></i></button></div>
         <div class="encounter-caption"><span id="encounter-mode">Placement visuel</span><span>Glissez sur le berger pour le tourner</span></div>
         <div class="encounter-spacer" aria-hidden="true"></div>
-        <button id="encounter-ar" class="encounter-ar-button" type="button" hidden>Activer AR</button>
+        <button id="encounter-ar" class="encounter-ar-button" type="button" hidden><i data-lucide="box" aria-hidden="true"></i><span>Activer AR</span></button>
         <div class="encounter-panel">
           <div class="encounter-plant"><img id="result-photo" alt="Photo de la plante identifiée"><div><h2 id="result-title"></h2><p id="result-latin" class="latin-name"></p><p id="result-summary"></p><small id="result-location"></small><time id="result-date" hidden></time></div></div>
-          <div class="guide-content"><p class="guide-label">LE BERGER VOUS RACONTE</p><p id="guide-text" aria-live="polite"></p><button id="replay-speech" class="replay-button" type="button">🔊 Réécouter</button></div>
-          <div class="question-block"><p>Que voulez-vous savoir ?</p><div id="question-buttons" class="question-buttons"></div><div class="voice-row"><button id="microphone-button" class="mic-button" type="button" aria-label="Poser une question orale">🎙 <span>Poser une question</span></button><span id="voice-status">Voix de démonstration du navigateur</span></div><p id="conversation-question" class="conversation-question" hidden></p><p id="conversation-error" class="form-message" role="alert"></p></div>
+          <fieldset id="import-location" class="import-location" hidden><legend>Lieu de cette photo importée</legend><p id="import-location-status" role="status">Lieu inconnu : la position actuelle n’est pas utilisée automatiquement.</p><div class="location-choices"><button id="location-unknown" type="button" aria-pressed="true">Laisser inconnu</button><button id="location-current" type="button" aria-pressed="false">Utiliser ma position actuelle</button><button id="location-map" type="button" aria-pressed="false">Choisir sur la carte</button></div></fieldset>
+          <div class="guide-content"><p class="guide-label">LE BERGER VOUS RACONTE</p><p id="guide-text" aria-live="polite"></p><button id="replay-speech" class="replay-button" type="button"><i data-lucide="volume-2" aria-hidden="true"></i>Réécouter</button></div>
+          <div class="question-block"><p>Que voulez-vous savoir ?</p><div id="question-buttons" class="question-buttons"></div><div class="voice-row"><button id="microphone-button" class="mic-button" type="button" aria-label="Poser une question orale"><i data-lucide="mic" aria-hidden="true"></i><span>Poser une question</span></button><span id="voice-status">Voix de démonstration du navigateur</span></div><p id="conversation-question" class="conversation-question" hidden></p><p id="conversation-error" class="form-message" role="alert"></p></div>
+          <form id="conversation-form" class="conversation-form"><label for="written-question">Poser une question au berger</label><div><input id="written-question" type="text" maxlength="500" required placeholder="Et quand fleurit-elle ?"><button id="send-question" class="button button-outline" type="submit"><i data-lucide="send" aria-hidden="true"></i>Envoyer</button></div></form>
+          <ol id="conversation-history" class="conversation-history" aria-label="Historique de la conversation"></ol>
           <p id="encounter-error" class="form-message" role="alert"></p>
-          <button id="save-encounter" class="button button-primary encounter-save" type="button">📷 Photographier et enregistrer</button>
+          <button id="save-encounter" class="button button-primary encounter-save" type="button"><i data-lucide="camera" aria-hidden="true"></i><span>Photographier et enregistrer</span></button>
+          <button id="guided-scan" class="button button-primary encounter-save" type="button" hidden>Photographier une plante</button>
         </div>
       </div>
     </section>
   </div>
 
+  <div id="guided-dialog" class="dialog-backdrop" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="guided-title">
+      <button class="icon-close" type="button" data-close aria-label="Fermer la recherche guidée"><i data-lucide="x" aria-hidden="true"></i></button>
+      <p class="eyebrow">SUR LES SENTIERS</p><h2 id="guided-title">Quelle plante cherchez-vous ?</h2>
+      <p>Choisissez une plante. Le berger donne les indices disponibles, sans dévoiler sa photo et sans créer d’observation.</p>
+      <label for="guided-plant">Plante du catalogue</label><select id="guided-plant"></select>
+      <p id="guided-error" class="form-message" role="alert"></p>
+      <button id="start-guided" class="button button-primary" type="button">Demander des indices au berger</button>
+    </section>
+  </div>
+
+  <dialog id="location-picker" class="location-picker" aria-labelledby="location-picker-title">
+    <h2 id="location-picker-title">Où cette photo a-t-elle été prise ?</h2>
+    <p>Cliquez sur la carte pour choisir le lieu. Au clavier, utilisez les flèches puis Entrée pour sélectionner le centre.</p>
+    <div id="location-picker-map" role="application" aria-label="Choisir un lieu sur la carte"></div>
+    <p id="location-picker-status" role="status">Aucun lieu sélectionné.</p>
+    <button id="location-picker-cancel" class="button button-outline" type="button">Annuler</button>
+    <button id="location-picker-confirm" class="button button-primary" type="button" disabled>Utiliser ce lieu</button>
+  </dialog>
+
+  <div id="discovery-dialog" class="dialog-backdrop" hidden>
+    <section class="dialog discovery-dialog" role="dialog" aria-modal="true" aria-labelledby="discovery-title">
+      <button class="icon-close" type="button" data-close aria-label="Fermer la fiche"><i data-lucide="x" aria-hidden="true"></i></button>
+      <p class="eyebrow">VOTRE OBSERVATION</p>
+      <img id="discovery-photo" class="discovery-photo" alt="Photo personnelle de la plante">
+      <h2 id="discovery-title"></h2><p id="discovery-latin" class="latin-name"></p>
+      <p id="discovery-summary"></p>
+      <div class="discovery-meta"><time id="discovery-date"></time><span id="discovery-location"></span></div>
+      <dl id="discovery-facts" class="discovery-facts"></dl>
+      <p id="discovery-error" class="form-message" role="alert"></p>
+      <button id="discovery-talk" type="button" class="button button-primary"><i data-lucide="messages-square" aria-hidden="true"></i>Parler au berger</button>
+      <button id="discovery-delete" type="button" class="button button-danger"><i data-lucide="trash-2" aria-hidden="true"></i>Supprimer cette observation</button>
+      <div id="delete-confirmation" class="notice" hidden>
+        <p id="delete-confirmation-text"></p><p>Cette action supprimera l’observation et sa photo personnelle. Elle est irréversible.</p>
+        <button id="cancel-delete" class="button button-outline" type="button">Conserver l’observation</button>
+        <button id="confirm-delete" class="button button-danger" type="button">Confirmer la suppression</button>
+      </div>
+      <button id="detail-retry-cleanup" class="button button-outline" type="button" hidden>Réessayer la suppression de la photo</button>
+    </section>
+  </div>
+
   <div id="auth-dialog" class="dialog-backdrop" hidden>
     <section class="dialog auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <button id="auth-close" class="icon-close" type="button" data-close aria-label="Fermer" hidden>×</button>
+      <button id="auth-close" class="icon-close" type="button" data-close aria-label="Fermer" hidden><i data-lucide="x" aria-hidden="true"></i></button>
       <p class="eyebrow">VOTRE HERBIER PERSONNEL</p><h2 id="auth-title">Le maquis, <em>à vous.</em></h2>
       <p id="auth-intro">Connectez-vous pour garder vos découvertes privées sur tous vos appareils.</p>
       <div class="auth-tabs"><button id="tab-login" type="button" class="is-selected">Connexion</button><button id="tab-signup" type="button">Inscription</button></div>
-      <form id="auth-form"><label for="auth-email">Adresse e-mail</label><input id="auth-email" type="email" autocomplete="email" required placeholder="vous@exemple.fr"><label for="auth-password">Mot de passe</label><input id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="Votre mot de passe"><button id="auth-submit" class="button button-primary" type="submit">Se connecter</button></form>
+      <form id="auth-form">
+        <div id="auth-email-field" class="form-field"><label for="auth-email">Adresse e-mail</label><input id="auth-email" type="email" autocomplete="email" required placeholder="vous@exemple.fr"></div>
+        <div id="auth-password-field" class="form-field"><label for="auth-password">Mot de passe</label><input id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="Votre mot de passe"></div>
+        <div id="auth-confirm-field" class="form-field" hidden><label for="auth-password-confirm">Confirmer le nouveau mot de passe</label><input id="auth-password-confirm" type="password" autocomplete="new-password" minlength="8"></div>
+        <button id="auth-submit" class="button button-primary" type="submit"><i data-lucide="log-in" aria-hidden="true"></i><span>Se connecter</span></button>
+      </form>
+      <button id="forgot-password" type="button" class="text-link">Mot de passe oubli? ?</button>
+      <button id="back-to-login" type="button" class="text-link" hidden>Retour ? la connexion</button>
       <p id="auth-message" class="form-message" role="alert"></p>
-      <button id="demo-button" class="demo-button" type="button">Essayer le mode démo sur cet appareil <span aria-hidden="true">→</span></button>
+      <button id="demo-button" class="demo-button" type="button">Essayer le mode démo sur cet appareil <i data-lucide="arrow-right" aria-hidden="true"></i></button>
       <p class="auth-note">Le mode démo utilise une reconnaissance simulée et reste séparé de votre compte.</p>
     </section>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@1.56.0/dist/umd/lucide.min.js" integrity="sha384-kxA7XQbo2ctlLRLh12oGZC6Eao0ELKI4y0lTRMBSLC37U2AuNf0F7s8r0bChYAAF" crossorigin="anonymous"></script>
   <script src="config.js" onerror="window.MAQUIS_CONFIG_MISSING=true"></script>
   <script src="data/plantes.js"></script>
+  <script src="data/communes-corse.js"></script>
   <script src="assets/js/script.js"></script>
 </body>
 </html>

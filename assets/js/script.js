@@ -5,6 +5,7 @@
   const demoKey = 'maquis.decouvertes.v1';
   const bucket = 'plant-photos';
   const questions = { caracteristiques: 'Caractéristiques', floraison: 'Floraison', recette: 'Recette', toxicite: 'Toxicité', legende: 'Légende' };
+  const questionIcons = { caracteristiques: 'leaf', floraison: 'flower-2', recette: 'utensils', toxicite: 'triangle-alert', legende: 'book-open' };
   const el = id => document.getElementById(id);
   const views = { scanner: el('view-scanner'), plantes: el('view-plantes'), carte: el('view-carte') };
   const scanDialog = el('scan-dialog'), resultDialog = el('result-dialog'), authDialog = el('auth-dialog');
@@ -13,6 +14,31 @@
   let map = null, markers = null, audioPlayer = null, recorder = null, stream = null, chunks = [];
   let authTab = 'login', scanToken = 0, voiceReady = false, scanInProgress = false, photoPreparationInProgress = false;
   let cameraStream = null, encounter3d = null, encounterSequence = 0, saveInProgress = false;
+  let selectedDiscovery = null, encounterKind = 'new';
+  let deletingDiscovery = false, cleaningPhotos = false;
+  const initialAuthHash = new URLSearchParams(location.hash.slice(1));
+  let recoveringPassword = initialAuthHash.get('type') === 'recovery' || new URL(location.href).searchParams.get('flow') === 'recovery';
+  let locationPickerMap = null, locationPickerMarker = null, pickedPosition = null, locationTarget = null;
+  let guidedPlants = [];
+  let conversationHistory = [], conversationPlant = '', conversationRun = 0, conversationBusy = false;
+
+  function createIcon(name) {
+    const icon = document.createElement('i');
+    icon.dataset.lucide = name;
+    icon.setAttribute('aria-hidden', 'true');
+    return icon;
+  }
+  function renderIcons(root = document) {
+    if (window.lucide) window.lucide.createIcons({ root, attrs: { 'aria-hidden': 'true', focusable: 'false', 'stroke-width': 1.8 } });
+  }
+  function setButtonContent(button, text, iconName) {
+    const label = document.createElement('span'); label.textContent = text;
+    button.replaceChildren(createIcon(iconName), label);
+    renderIcons(button);
+  }
+  function updateAccountButtons(text, iconName) {
+    document.querySelectorAll('[data-account]').forEach(button => setButtonContent(button, text, iconName));
+  }
 
   // Le flux vidéo reste ouvert pendant l'analyse ET pendant la rencontre.
   async function startCamera(silent = false) {
@@ -95,7 +121,7 @@
           container: el('encounter-canvas'), overlay: resultDialog,
           onStatus: message => {
             el('encounter-mode').textContent = message;
-            el('encounter-ar').textContent = encounter3d && encounter3d.isAR ? 'Quitter AR' : 'Activer AR';
+            setButtonContent(el('encounter-ar'), encounter3d && encounter3d.isAR ? 'Quitter AR' : 'Activer AR', 'box');
           }
         });
       }
@@ -113,11 +139,15 @@
 
   function showView(name) {
     Object.entries(views).forEach(([key, view]) => { view.hidden = key !== name; });
-    document.querySelectorAll('.bottom-nav button').forEach(button => {
+    document.querySelectorAll('.bottom-nav button, .desktop-nav button').forEach(button => {
       const active = button.dataset.view === name;
       button.classList.toggle('is-active', active);
       if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     });
+    const navigation = document.querySelector('.bottom-nav');
+    const navigationButtons = Array.from(navigation.querySelectorAll('button'));
+    const activeIndex = navigationButtons.findIndex(button => button.dataset.view === name);
+    if (activeIndex !== -1) navigation.style.setProperty('--nav-active', ((activeIndex + 0.5) / navigationButtons.length * 100) + '%');
     if (name === 'plantes') renderInventory();
     if (name === 'carte') { renderMap(); setTimeout(() => { if (map) map.invalidateSize(); }, 80); }
     if (mode === 'account' && (name === 'plantes' || name === 'carte')) refreshPhotos(name);
@@ -127,13 +157,16 @@
     if (activeDialog) activeDialog.hidden = true;
     activeDialog = dialog; dialog.hidden = false; document.body.style.overflow = 'hidden';
     document.body.classList.toggle('is-immersive', dialog === scanDialog || dialog === resultDialog);
+    document.body.classList.toggle('is-scanning', dialog === scanDialog);
     const first = dialog.querySelector('button'); if (first) first.focus();
   }
   function closeDialog(dialog) {
+    if (dialog === el('discovery-dialog') && deletingDiscovery) return;
     if (dialog === authDialog && !mode) return;
     if (dialog === resultDialog && saveInProgress) return;
     if (dialog === scanDialog) { scanToken++; stopCamera(); }
     if (dialog === resultDialog) {
+      conversationRun++; conversationBusy = false;
       encounterSequence++;
       if (encounter3d) encounter3d.stop();
       stopCamera(); stopSpeech();
@@ -143,9 +176,10 @@
     dialog.hidden = true; if (activeDialog === dialog) activeDialog = null;
     document.body.style.overflow = '';
     document.body.classList.remove('is-immersive');
+    document.body.classList.remove('is-scanning');
   }
   function openScanner() {
-    if (!mode) { openDialog(authDialog); return; }
+    if (!mode) { if (activeDialog && activeDialog !== authDialog) closeDialog(activeDialog); openDialog(authDialog); return; }
     scanToken++;
     if (activeDialog) closeDialog(activeDialog);
     showView('scanner'); photo = null;
@@ -179,17 +213,18 @@
   function enterDemo() {
     scanToken++; mode = 'demo'; user = null; discoveries = loadDemo();
     el('auth-close').hidden = false;
-    el('account-button').textContent = 'Mode démo · Connexion';
+    updateAccountButtons('Mode démo · Connexion', 'user-round');
     el('mode-description').textContent = 'Mode démo : reconnaissance simulée et photos conservées sur cet appareil.';
     el('inventory-subtitle').textContent = 'Mode démo · découvertes enregistrées sur cet appareil.';
     closeDialog(authDialog); renderInventory();
   }
   async function enterAccount(session) {
+    if (recoveringPassword) return;
     if (!session || !session.user) return;
     const changed = mode !== 'account' || !user || user.id !== session.user.id;
     mode = 'account'; user = session.user;
     el('auth-close').hidden = true;
-    el('account-button').textContent = 'Se déconnecter';
+    updateAccountButtons('Se déconnecter', 'log-out');
     el('mode-description').textContent = 'Votre herbier et vos photos sont privés et liés à votre compte.';
     el('inventory-subtitle').textContent = 'Vos découvertes personnelles, enregistrées dans votre compte.';
     if (activeDialog === authDialog) closeDialog(authDialog);
@@ -204,7 +239,7 @@
     } catch (_) { /* Le mode vocal local reste disponible. */ }
   }
   async function loadAccountDiscoveries(uid) {
-    const query = await db.from('discoveries').select('id,discovered_at,latitude,longitude,confidence,photo_path,plants(scientific_name,common_name,summary,corsica_status)').eq('user_id', uid).order('discovered_at', { ascending: false });
+    const query = await db.from('discoveries').select('id,discovered_at,latitude,longitude,confidence,photo_path,plants(id,scientific_name,common_name,summary,corsica_status,facts)').eq('user_id', uid).order('discovered_at', { ascending: false });
     if (mode !== 'account' || !user || user.id !== uid) return;
     if (query.error) { el('inventory-subtitle').textContent = 'Chargement impossible : ' + query.error.message; return; }
     const rows = await Promise.all((query.data || []).map(async row => {
@@ -361,7 +396,7 @@
       }
       if (mode === 'demo') {
         scanStatus('Recherche de votre position…');
-        const position = await getPosition();
+        const position = photo.source === 'upload' ? null : await getPosition();
         if (token !== scanToken) return;
         if (photo.source === 'upload' && !cameraStream) await startCamera(true);
         if (token !== scanToken) return;
@@ -386,7 +421,7 @@
       if (!match.data) throw new Error('Pl@ntNet suggère « ' + scientificName + ' » (' + Math.round(score * 100) + ' %), mais cette espèce est absente de votre base. Aucune identification n’a été enregistrée.');
       if (score < 0.30) throw new Error('Pl@ntNet suggère « ' + scientificName + ' », présent dans votre base, mais avec seulement ' + Math.round(score * 100) + ' % de confiance. Une autre photo est nécessaire pour éviter une fausse identification.');
       scanStatus('Recherche de votre position…');
-      const position = await getPosition();
+      const position = photo.source === 'upload' ? null : await getPosition();
       if (token !== scanToken || mode !== 'account' || !user || user.id !== uid) return;
       if (photo.source === 'upload' && !cameraStream) await startCamera(true);
       if (token !== scanToken || mode !== 'account' || !user || user.id !== uid) return;
@@ -398,13 +433,14 @@
   }
 
   async function saveEncounter() {
-    if (!current || saveInProgress) return;
+    if (!current || saveInProgress || encounterKind !== 'new') return;
     saveInProgress = true;
     const button = el('save-encounter');
     button.disabled = true;
     el('exit-encounter').disabled = true;
     el('encounter-error').textContent = '';
-    button.textContent = 'Enregistrement…';
+    setButtonContent(button, 'Enregistrement…', 'loader-circle');
+    button.querySelector('svg, i').classList.add('icon-spin');
     try {
       // Une importation conserve la photo choisie ; un scan en direct prend un nouveau cliché.
       const finalPhoto = photo && photo.source === 'upload' ? photo :
@@ -450,29 +486,49 @@
       saveInProgress = false;
       button.disabled = false;
       el('exit-encounter').disabled = false;
-      button.textContent = photo && photo.source === 'upload' ? 'Enregistrer cette photo' : '📷 Photographier et enregistrer';
+      setButtonContent(button, photo && photo.source === 'upload' ? 'Enregistrer cette photo' : 'Photographier et enregistrer', photo && photo.source === 'upload' ? 'save' : 'camera');
     }
   }
 
   function formatDate(value) { return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value)); }
-  function formatPosition(position) {
-    if (!position) return 'Position indisponible';
-    return Math.abs(position.lat).toFixed(5) + '° ' + (position.lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(position.lng).toFixed(5) + '° ' + (position.lng >= 0 ? 'E' : 'O');
+  function formatLocation(position) {
+    if (!position || !Number.isFinite(position.lat) || !Number.isFinite(position.lng) ||
+        Math.abs(position.lat) > 90 || Math.abs(position.lng) > 180) return 'Lieu indisponible';
+    const radians = value => value * Math.PI / 180;
+    let nearest = null, shortest = Infinity;
+    (window.COMMUNES_CORSE || []).forEach(commune => {
+      // Distance à vol d'oiseau jusqu'à la mairie, repère du bourg ou du village.
+      const a = Math.sin(radians(commune.lat - position.lat) / 2) ** 2 +
+        Math.cos(radians(position.lat)) * Math.cos(radians(commune.lat)) *
+        Math.sin(radians(commune.lng - position.lng) / 2) ** 2;
+      const distance = 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
+      if (distance < shortest) { shortest = distance; nearest = commune; }
+    });
+    // Évite d'afficher une commune corse pour une découverte éloignée de l'île.
+    if (!nearest || shortest > 50) return 'Ville ou village indisponible';
+    return (/^[aeiouyàâäéèêëîïôöùûüœ]/i.test(nearest.nom) ? 'Près d’' : 'Près de ') + nearest.nom;
   }
-  function showResult(row, note) {
+  function showResult(row, note, options = {}) {
     current = row;
+    conversationRun++; conversationBusy = false;
+    if (conversationPlant !== row.plant.scientific_name) { conversationHistory = []; conversationPlant = row.plant.scientific_name; }
+    renderConversationHistory(); el('written-question').value = ''; el('send-question').disabled = false;
+    encounterKind = options.kind || 'new';
     resultDialog.classList.toggle('has-imported-photo', photo && photo.source === 'upload');
-    el('result-photo').src = row.photoUrl;
+    el('result-photo').hidden = !row.photoUrl;
+    if (row.photoUrl) el('result-photo').src = row.photoUrl; else el('result-photo').removeAttribute('src');
     el('result-title').textContent = row.plant.common_name;
     el('result-latin').textContent = row.plant.scientific_name;
     el('result-summary').textContent = row.plant.summary;
-    el('result-date').textContent = formatDate(row.date);
-    el('result-location').textContent = formatPosition(row.position) + ' · ' + note;
+    el('result-date').textContent = row.date ? formatDate(row.date) : '';
+    el('result-date').hidden = !row.date || encounterKind === 'new';
+    el('result-location').textContent = encounterKind === 'guided' ? note : formatLocation(row.position) + ' · ' + note;
     el('conversation-error').textContent = ''; el('conversation-question').hidden = true;
     el('voice-status').textContent = row.demo || !voiceReady ? 'Voix de démonstration du navigateur' : 'Conversation vocale avec le berger';
     const box = el('question-buttons'); box.replaceChildren();
-    Object.entries(questions).forEach(([key, label]) => {
-      const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
+    const availableQuestions = encounterKind === 'guided' ? { caracteristiques: 'Caractéristiques et apparence', floraison: 'Floraison', milieu: 'Dans quel milieu pousse-t-elle ?', lieux: 'Où pousse-t-elle ?' } : questions;
+    Object.entries(availableQuestions).forEach(([key, label]) => {
+      const button = document.createElement('button'); button.type = 'button'; setButtonContent(button, label, questionIcons[key] || (key === 'lieux' ? 'map-pin' : 'trees'));
       button.addEventListener('click', () => {
         box.querySelectorAll('button').forEach(item => item.classList.remove('is-selected'));
         button.classList.add('is-selected'); askQuestion(label, key);
@@ -483,15 +539,173 @@
     el('encounter-mode').textContent = 'Superposition 3D · sans ancrage réel';
     el('encounter-ar').hidden = true;
     el('save-encounter').disabled = false;
-    el('save-encounter').textContent = photo && photo.source === 'upload' ? 'Enregistrer cette photo' : '📷 Photographier et enregistrer';
+    el('save-encounter').hidden = encounterKind !== 'new';
+    el('guided-scan').hidden = encounterKind !== 'guided';
+    el('import-location').hidden = encounterKind !== 'new' || !photo || photo.source !== 'upload';
+    if (!el('import-location').hidden) updateImportLocation(null, 'unknown');
+    setButtonContent(el('save-encounter'), photo && photo.source === 'upload' ? 'Enregistrer cette photo' : 'Photographier et enregistrer', photo && photo.source === 'upload' ? 'save' : 'camera');
     const encounterVideo = el('encounter-video');
     encounterVideo.srcObject = cameraStream;
     encounterVideo.hidden = !cameraStream;
-    el('encounter-still').src = row.photoUrl;
-    el('encounter-still').hidden = Boolean(cameraStream);
+    if (row.photoUrl) el('encounter-still').src = row.photoUrl; else el('encounter-still').removeAttribute('src');
+    el('encounter-still').hidden = Boolean(cameraStream) || !row.photoUrl;
     if (cameraStream) encounterVideo.play().catch(() => {});
     startEncounter3D();
     playAnswer('Bonjour ! Voici ' + row.plant.common_name + '. ' + row.plant.summary);
+  }
+  function updateImportLocation(position, source) {
+    if (!current || encounterKind !== 'new') return;
+    current.position = position; current.positionSource = source;
+    el('result-location').textContent = formatLocation(position) + ' · Photo importée.';
+    el('import-location-status').textContent = source === 'unknown' ? 'Lieu inconnu : aucune position ne sera enregistrée.' : source === 'current' ? 'Position actuelle choisie explicitement · ' + formatLocation(position) : 'Lieu choisi sur la carte · ' + formatLocation(position);
+    ['unknown', 'current', 'map'].forEach(key => el('location-' + key).setAttribute('aria-pressed', String(source === key)));
+  }
+  async function openGuidedSearch() {
+    if (activeDialog && activeDialog !== authDialog) closeDialog(activeDialog);
+    el('guided-error').textContent = ''; el('start-guided').disabled = true; el('guided-plant').replaceChildren();
+    openDialog(el('guided-dialog'));
+    try {
+      if (mode === 'account' && user) {
+        const uid = user.id;
+        const result = await db.from('plants').select('*').order('common_name');
+        if (result.error) throw result.error;
+        if (!user || user.id !== uid) return;
+        guidedPlants = result.data || [];
+      } else guidedPlants = Object.keys(window.PLANTES).map(id => ({ ...localPlant(id), demoId: id }));
+      guidedPlants.forEach((plant, index) => { const option = document.createElement('option'); option.value = index; option.textContent = plant.common_name + ' · ' + plant.scientific_name; el('guided-plant').append(option); });
+      if (!guidedPlants.length) throw new Error('Aucune plante disponible dans le catalogue.');
+      el('start-guided').disabled = false;
+    } catch (error) { el('guided-error').textContent = 'Catalogue indisponible : ' + error.message; }
+  }
+  function startGuidedSearch() {
+    const plant = guidedPlants[Number(el('guided-plant').value)]; if (!plant) return;
+    closeDialog(el('guided-dialog')); scanToken++; stopCamera(); photo = null;
+    showResult({ id: 'guided-' + plant.scientific_name, plant, photoUrl: '', date: null, position: null, demo: mode !== 'account' }, 'Recherche guidée · Aucun enregistrement.', { kind: 'guided' });
+  }
+  function selectPickerPosition(position) {
+    pickedPosition = { lat: position.lat, lng: position.lng };
+    if (locationPickerMarker) locationPickerMarker.setLatLng([position.lat, position.lng]);
+    else locationPickerMarker = L.marker([position.lat, position.lng]).addTo(locationPickerMap);
+    el('location-picker-status').textContent = formatLocation(pickedPosition);
+    el('location-picker-confirm').disabled = false;
+  }
+  function openLocationPicker() {
+    if (!current || encounterKind !== 'new') return;
+    if (!window.L) { el('import-location-status').textContent = 'La carte est indisponible. Vous pouvez laisser le lieu inconnu.'; return; }
+    locationTarget = current; pickedPosition = null;
+    el('location-picker-confirm').disabled = true; el('location-picker-status').textContent = 'Aucun lieu sélectionné.';
+    el('location-picker').showModal();
+    if (!locationPickerMap) {
+      locationPickerMap = L.map('location-picker-map').setView([42.08, 9.08], 8);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(locationPickerMap);
+      locationPickerMap.on('click', event => selectPickerPosition(event.latlng));
+      locationPickerMap.getContainer().addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); selectPickerPosition(locationPickerMap.getCenter()); } });
+    }
+    if (locationPickerMarker) { locationPickerMarker.remove(); locationPickerMarker = null; }
+    if (current.position) { locationPickerMap.setView([current.position.lat, current.position.lng], 12); selectPickerPosition(current.position); }
+    setTimeout(() => locationPickerMap.invalidateSize(), 80);
+  }
+  async function openDiscovery(id) {
+    const row = discoveries.find(item => item.id === id);
+    if (!row) return;
+    selectedDiscovery = row;
+    el('delete-confirmation').hidden = true; el('detail-retry-cleanup').hidden = true;
+    el('discovery-delete').hidden = false; el('discovery-talk').disabled = false;
+    el('discovery-title').textContent = row.plant.common_name;
+    el('discovery-latin').textContent = row.plant.scientific_name;
+    el('discovery-summary').textContent = row.plant.summary || 'Aucune description disponible.';
+    el('discovery-date').dateTime = row.date; el('discovery-date').textContent = formatDate(row.date);
+    el('discovery-location').textContent = formatLocation(row.position);
+    el('discovery-error').textContent = '';
+    const facts = el('discovery-facts'); facts.replaceChildren();
+    Object.entries(row.plant.facts || row.plant.questions || {}).forEach(([key, value]) => {
+      if (typeof value !== 'string' || !value) return;
+      const title = document.createElement('dt'); title.textContent = questions[key] || ({ lieux: 'Lieux', usages: 'Usages', milieu: 'Milieu' }[key] || key);
+      const text = document.createElement('dd'); text.textContent = value; facts.append(title, text);
+    });
+    const image = el('discovery-photo'); image.hidden = !row.photoUrl;
+    if (row.photoUrl) image.src = row.photoUrl; else image.removeAttribute('src');
+    image.alt = 'Votre photo de ' + row.plant.common_name;
+    openDialog(el('discovery-dialog'));
+    if (row.photoPath && mode === 'account' && (!row.signedAt || Date.now() - row.signedAt > 50 * 60 * 1000)) {
+      const uid = user && user.id;
+      const signed = await db.storage.from(bucket).createSignedUrl(row.photoPath, 3600);
+      if (!user || user.id !== uid || selectedDiscovery !== row) return;
+      if (signed.error) el('discovery-error').textContent = 'Photo indisponible : ' + signed.error.message;
+      else { row.photoUrl = signed.data.signedUrl; row.signedAt = Date.now(); image.src = row.photoUrl; image.hidden = false; }
+    }
+  }
+  function talkToSavedDiscovery() {
+    const row = selectedDiscovery;
+    if (!row || !discoveries.includes(row)) return;
+    closeDialog(el('discovery-dialog')); scanToken++; stopCamera(); photo = null;
+    showResult(row, 'Observation enregistrée · Conversation avec le berger.', { kind: 'saved' });
+  }
+  function pendingPhotos(uid) {
+    try {
+      const rows = JSON.parse(localStorage.getItem('maquis.photo-cleanup.' + uid) || '[]');
+      return Array.isArray(rows) ? rows.filter(path => typeof path === 'string' && path.startsWith(uid + '/')) : [];
+    } catch (_) { return []; }
+  }
+  function storePendingPhotos(uid, paths) {
+    try { localStorage.setItem('maquis.photo-cleanup.' + uid, JSON.stringify([...new Set(paths)])); return true; }
+    catch (_) { return false; }
+  }
+  function renderPhotoCleanup() {
+    const paths = mode === 'account' && user ? pendingPhotos(user.id) : [];
+    el('photo-cleanup').hidden = !paths.length;
+    el('photo-cleanup-message').textContent = paths.length + ' photo(s) privée(s) restent à supprimer après une suppression partielle.';
+  }
+  async function retryPhotoCleanup() {
+    if (cleaningPhotos || mode !== 'account' || !user) return;
+    const uid = user.id, paths = pendingPhotos(uid); if (!paths.length) return;
+    cleaningPhotos = true; el('retry-photo-cleanup').disabled = true; el('detail-retry-cleanup').disabled = true;
+    try {
+      const result = await db.storage.from(bucket).remove(paths);
+      if (result.error) throw result.error;
+      if (!storePendingPhotos(uid, pendingPhotos(uid).filter(path => !paths.includes(path)))) throw new Error('Photos supprimées, mais le suivi local n’a pas pu être actualisé.');
+      if (user && user.id === uid) { renderPhotoCleanup(); el('detail-retry-cleanup').hidden = true; el('discovery-error').textContent = 'La suppression de la photo est terminée.'; }
+    } catch (error) {
+      if (user && user.id === uid) { el('photo-cleanup-message').textContent = 'Suppression des photos toujours incomplète : ' + error.message; el('discovery-error').textContent = error.message; }
+    } finally { cleaningPhotos = false; el('retry-photo-cleanup').disabled = false; el('detail-retry-cleanup').disabled = false; }
+  }
+  async function deleteSelectedDiscovery() {
+    const row = selectedDiscovery;
+    if (!row || deletingDiscovery || el('delete-confirmation').hidden) return;
+    const originalMode = mode, uid = user && user.id;
+    deletingDiscovery = true; el('confirm-delete').disabled = true; el('cancel-delete').disabled = true; el('discovery-talk').disabled = true;
+    el('discovery-error').textContent = '';
+    try {
+      if (mode === 'demo') {
+        const previous = discoveries; discoveries = discoveries.filter(item => item.id !== row.id);
+        if (!saveDemo()) { discoveries = previous; throw new Error('La suppression n’a pas pu être enregistrée sur cet appareil.'); }
+      } else {
+        if (!uid || !db || !row.photoPath || !row.photoPath.startsWith(uid + '/')) throw new Error('La propriété de cette photo n’a pas pu être vérifiée.');
+        const result = await db.from('discoveries').delete().eq('user_id', uid).eq('id', row.id).select('id');
+        if (result.error) throw result.error;
+        if (!result.data || !result.data.some(item => item.id === row.id)) throw new Error('Observation non supprimée : session expirée ou accès refusé.');
+        if (mode === originalMode && user && user.id === uid) discoveries = discoveries.filter(item => item.id !== row.id);
+        const queued = storePendingPhotos(uid, [...pendingPhotos(uid), row.photoPath]);
+        let removed;
+        try { removed = await db.storage.from(bucket).remove([row.photoPath]); }
+        catch (error) { removed = { error }; }
+        if (removed.error) {
+          if (mode === originalMode && user && user.id === uid) {
+            selectedDiscovery = null; renderInventory(); if (map) renderMap();
+            el('delete-confirmation').hidden = true; el('discovery-delete').hidden = true;
+            el('detail-retry-cleanup').hidden = !queued;
+            el('discovery-error').textContent = 'Observation supprimée, mais sa photo privée reste stockée : ' + removed.error.message + (queued ? ' Vous pouvez réessayer.' : ' Le suivi local est indisponible. Chemin de la photo à supprimer : ' + row.photoPath);
+          }
+          return;
+        }
+        if (queued) storePendingPhotos(uid, pendingPhotos(uid).filter(path => path !== row.photoPath));
+      }
+      if (mode === originalMode && (originalMode === 'demo' || (user && user.id === uid))) {
+        selectedDiscovery = null; renderInventory(); if (map) renderMap();
+        deletingDiscovery = false; closeDialog(el('discovery-dialog'));
+      }
+    } catch (error) { el('discovery-error').textContent = error.message || 'Suppression impossible.'; }
+    finally { deletingDiscovery = false; el('confirm-delete').disabled = false; el('cancel-delete').disabled = false; el('discovery-talk').disabled = !selectedDiscovery; }
   }
   function stopSpeech() {
     if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -499,7 +713,7 @@
     el('guide-avatar').classList.remove('is-speaking');
   }
   function browserSpeech(text) {
-    el('voice-status').textContent = 'Voix de démonstration du navigateur';
+    el('voice-status').textContent = 'Réponse · voix locale du navigateur';
     if (!('speechSynthesis' in window)) return;
     const speech = new SpeechSynthesisUtterance(text); speech.lang = 'fr-FR'; speech.rate = 0.95;
     speech.onstart = () => el('guide-avatar').classList.add('is-speaking');
@@ -516,23 +730,52 @@
       const url = URL.createObjectURL(await response.blob());
       if (resultDialog.hidden || !current || current.id !== resultId) { URL.revokeObjectURL(url); return; }
       const audio = new Audio(url); audioPlayer = audio;
-      audio.onplay = () => { el('voice-status').textContent = 'Le berger vous répond'; el('guide-avatar').classList.add('is-speaking'); };
+      audio.onplay = () => { el('voice-status').textContent = 'Réponse · le berger vous répond'; el('guide-avatar').classList.add('is-speaking'); };
       audio.onended = audio.onerror = () => { el('guide-avatar').classList.remove('is-speaking'); URL.revokeObjectURL(url); };
       await audio.play();
     } catch (_) { browserSpeech(text); }
   }
+  function renderConversationHistory() {
+    const list = el('conversation-history'); list.replaceChildren();
+    conversationHistory.forEach(item => {
+      const li = document.createElement('li'), heading = document.createElement('strong'), answer = document.createElement('p');
+      heading.textContent = 'Vous : ' + item.question; answer.textContent = item.answer; li.append(heading, answer); list.append(li);
+    });
+  }
+  function localTopic(question) {
+    const value = question.toLocaleLowerCase('fr');
+    if (/fleur|quand|saison|période/.test(value)) return 'floraison';
+    if (/milieu|habitat|sol|altitude/.test(value)) return 'milieu';
+    if (/où|lieu|pousse|trouve/.test(value)) return 'lieux';
+    if (/tox|danger|manger|consomm/.test(value)) return 'toxicite';
+    if (/recette|cuisine/.test(value)) return 'recette';
+    if (/légende|conte|histoire/.test(value)) return 'legende';
+    if (/feuille|taille|couleur|caract|apparence/.test(value)) return 'caracteristiques';
+    return /^(et|elle|il|aussi|encore|cela)\b/.test(value) && conversationHistory.length ? conversationHistory[conversationHistory.length - 1].topic : 'inconnu';
+  }
   async function askQuestion(question, key) {
-    if (!current) return;
+    if (!current || conversationBusy) return;
+    question = String(question || '').trim().slice(0, 500); if (!question) return;
     const resultId = current.id;
+    const run = ++conversationRun;
+    conversationBusy = true; el('send-question').disabled = true;
+    el('question-buttons').querySelectorAll('button').forEach(button => { button.disabled = true; });
     el('conversation-error').textContent = '';
-    if (current.demo) { playAnswer(current.plant.questions[key]); return; }
     try {
-      el('voice-status').textContent = 'Recherche d’une réponse vérifiée…';
-      const response = await workerRequest('/chat', { question, scientificName: current.plant.scientific_name });
-      const data = await response.json();
-      if (resultDialog.hidden || !current || current.id !== resultId) return;
-      await playAnswer(data.answer);
-    } catch (error) { el('conversation-error').textContent = error.message; }
+      el('voice-status').textContent = 'Traitement · recherche dans les informations du catalogue…';
+      let data;
+      if (current.demo) {
+        const topic = key || localTopic(question);
+        data = { topic, answer: (current.plant.facts && current.plant.facts[topic]) || (current.plant.questions && current.plant.questions[topic]) || 'Je n’ai pas d’information documentée disponible sur ce sujet pour ' + current.plant.common_name + '.' };
+      } else {
+        const response = await workerRequest('/chat', { question, topic: key, scientificName: current.plant.scientific_name, history: conversationHistory.map(item => ({ question: item.question, topic: item.topic })) });
+        data = await response.json();
+      }
+      if (resultDialog.hidden || !current || current.id !== resultId || run !== conversationRun) return;
+      conversationHistory.push({ question, topic: data.topic || 'inconnu', answer: data.answer }); conversationHistory = conversationHistory.slice(-6);
+      renderConversationHistory(); await playAnswer(data.answer);
+    } catch (error) { if (run === conversationRun) { el('conversation-error').textContent = error.message; el('voice-status').textContent = 'Erreur · la réponse n’a pas pu être obtenue.'; } }
+    finally { if (run === conversationRun) { conversationBusy = false; el('send-question').disabled = false; el('question-buttons').querySelectorAll('button').forEach(button => { button.disabled = false; }); } }
   }
   async function toggleMicrophone() {
     const button = el('microphone-button');
@@ -545,7 +788,8 @@
       recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
       recorder.onstop = async () => {
         stream.getTracks().forEach(track => track.stop());
-        button.classList.remove('is-recording'); button.querySelector('span').textContent = 'Poser une question';
+        button.classList.remove('is-recording'); setButtonContent(button, 'Poser une question', 'mic');
+        button.setAttribute('aria-label', 'Poser une question orale');
         if (resultDialog.hidden) return;
         const sound = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }); if (!sound.size) return;
         try {
@@ -556,35 +800,52 @@
           await askQuestion(data.text);
         } catch (error) { el('conversation-error').textContent = error.message; }
       };
-      recorder.start(); button.classList.add('is-recording'); button.querySelector('span').textContent = 'Terminer la question';
-      el('voice-status').textContent = 'Enregistrement en cours…'; el('conversation-error').textContent = '';
+      stopSpeech(); recorder.start(); button.classList.add('is-recording'); setButtonContent(button, 'Terminer la question', 'square');
+      button.setAttribute('aria-label', 'Terminer la question orale');
+      el('voice-status').textContent = 'Écoute · enregistrement de votre question…'; el('conversation-error').textContent = '';
     } catch (_) { el('conversation-error').textContent = 'Accès au microphone refusé ou indisponible.'; }
   }
   function renderInventory() {
     const list = el('inventory-list'); list.replaceChildren();
+    list.dataset.count = discoveries.length;
     el('inventory-empty').hidden = discoveries.length > 0;
-    el('inventory-count').textContent = discoveries.length + (discoveries.length > 1 ? ' découvertes' : ' découverte');
+    const count = document.createElement('span'); count.className = 'inventory-count-value'; count.textContent = discoveries.length;
+    const countLabel = document.createElement('span'); countLabel.className = 'inventory-count-label'; countLabel.textContent = discoveries.length > 1 ? ' observations' : ' observation';
+    el('inventory-count').replaceChildren(count, countLabel);
+    const speciesCount = new Set(discoveries.map(row => String(row.plant.scientific_name || row.plantId || row.plant.id || row.plant.common_name).trim().toLowerCase())).size;
+    el('inventory-species').textContent = speciesCount + (speciesCount > 1 ? ' espèces différentes' : ' espèce différente');
+    renderPhotoCleanup();
+    const latest = discoveries.reduce((best, row) => !best || new Date(row.date) > new Date(best.date) ? row : best, null);
     discoveries.forEach(row => {
       const card = document.createElement('article'); card.className = 'plant-card';
+      card.tabIndex = 0; card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', 'Ouvrir la fiche de ' + row.plant.common_name + ', ' + formatDate(row.date));
+      card.addEventListener('click', () => openDiscovery(row.id));
+      card.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDiscovery(row.id); } });
+      if (row === latest) card.classList.add('plant-card-featured');
+      const media = document.createElement('div'); media.className = 'plant-card-media';
       const image = document.createElement('img'); image.className = 'plant-card-photo';
       if (row.photoUrl) image.src = row.photoUrl;
       image.alt = row.photoUrl ? 'Votre photo de ' + row.plant.common_name : 'Photo indisponible';
+      image.loading = row === latest ? 'eager' : 'lazy'; image.decoding = 'async';
+      media.append(image);
       const body = document.createElement('div'); body.className = 'plant-card-body';
-      const date = document.createElement('span'); date.className = 'plant-card-date'; date.textContent = formatDate(row.date);
+      if (row === latest) { const label = document.createElement('span'); label.className = 'latest-label'; label.textContent = 'Dernière découverte'; body.append(label); }
+      const date = document.createElement('time'); date.className = 'plant-card-date'; date.dateTime = row.date; date.textContent = formatDate(row.date);
       const title = document.createElement('h2'); title.textContent = row.plant.common_name;
       const latin = document.createElement('p'); latin.className = 'latin-name'; latin.textContent = row.plant.scientific_name;
       const summary = document.createElement('p'); summary.className = 'plant-card-description'; summary.textContent = row.plant.summary;
-      const location = document.createElement('p'); location.className = 'plant-card-location'; location.textContent = '⌖  ' + formatPosition(row.position);
+      const location = document.createElement('p'); location.className = 'plant-card-location'; location.append(createIcon('map-pin'), document.createTextNode(formatLocation(row.position))); renderIcons(location);
       body.append(date, title, latin, summary, location);
       if (row.photoError) { const error = document.createElement('p'); error.className = 'form-message'; error.textContent = 'Photo indisponible : reconnectez-vous et réessayez.'; body.append(error); }
-      card.append(image, body); list.append(card);
+      card.append(media, body); list.append(card);
     });
   }
   function renderMap() {
     const points = discoveries.filter(row => row.position && Number.isFinite(Number(row.position.lat)) && Number.isFinite(Number(row.position.lng)));
     el('map-count').textContent = points.length + (points.length > 1 ? ' lieux enregistrés' : ' lieu enregistré');
     if (!window.L) { el('map-message').textContent = 'La carte nécessite Internet pour charger Leaflet et OpenStreetMap.'; return; }
-    el('map-message').textContent = points.length ? '' : 'Aucun point GPS. Autorisez la localisation lors d’une découverte.';
+    el('map-message').textContent = points.length ? '' : 'Aucun lieu enregistré. Autorisez la localisation lors d’une découverte.';
     if (!map) {
       map = L.map('map', { scrollWheelZoom: false }).setView([42.08, 9.08], 8);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
@@ -596,27 +857,70 @@
       if (row.photoUrl) { const image = document.createElement('img'); image.className = 'popup-photo'; image.src = row.photoUrl; image.alt = ''; popup.append(image); }
       const name = document.createElement('div'); name.className = 'popup-title'; name.textContent = row.plant.common_name;
       const date = document.createElement('div'); date.className = 'popup-meta'; date.textContent = formatDate(row.date);
-      popup.append(name, date);
+      const location = document.createElement('div'); location.className = 'popup-meta popup-location'; location.append(createIcon('map-pin'), document.createTextNode(formatLocation(row.position))); renderIcons(location);
+      popup.append(name, date, location);
       L.circleMarker([row.position.lat, row.position.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#334b38', fillOpacity: 1 }).bindPopup(popup).addTo(markers);
     });
     if (points.length === 1) map.setView([points[0].position.lat, points[0].position.lng], 11);
     else if (points.length > 1) map.fitBounds(markers.getBounds().pad(0.25));
   }
-  function setAuthTab(tab) {
+  function setAuthTab(tab, clearMessage = true) {
     authTab = tab;
+    const requestReset = tab === 'reset-request', newPassword = tab === 'reset-password';
+    document.querySelector('.auth-tabs').hidden = requestReset || newPassword;
+    el('auth-email-field').hidden = newPassword; el('auth-email').required = !newPassword;
+    el('auth-password-field').hidden = requestReset; el('auth-password').required = !requestReset;
+    el('auth-confirm-field').hidden = !newPassword; el('auth-password-confirm').required = newPassword;
+    el('auth-password').minLength = newPassword ? 8 : 6;
+    el('forgot-password').hidden = tab !== 'login' || !db;
+    el('back-to-login').hidden = !requestReset;
+    el('demo-button').hidden = newPassword;
     el('tab-login').classList.toggle('is-selected', tab === 'login');
     el('tab-signup').classList.toggle('is-selected', tab === 'signup');
-    el('auth-title').innerHTML = tab === 'login' ? 'Le maquis, <em>à vous.</em>' : 'Créer votre <em>herbier.</em>';
-    el('auth-submit').textContent = tab === 'login' ? 'Se connecter' : 'Créer mon compte';
+    el('auth-title').innerHTML = requestReset ? 'Retrouver votre <em>herbier.</em>' : newPassword ? 'Un nouveau <em>mot de passe.</em>' : tab === 'login' ? 'Le maquis, <em>à vous.</em>' : 'Créer votre <em>herbier.</em>';
+    const labels = { login: ['Se connecter', 'log-in'], signup: ['Créer mon compte', 'user-plus'], 'reset-request': ['Envoyer le lien de récupération', 'mail'], 'reset-password': ['Enregistrer le nouveau mot de passe', 'key-round'] };
+    setButtonContent(el('auth-submit'), ...labels[tab]);
     el('auth-password').autocomplete = tab === 'login' ? 'current-password' : 'new-password';
-    el('auth-message').textContent = '';
+    if (clearMessage) { el('auth-message').textContent = ''; el('auth-message').classList.remove('is-success'); }
+  }
+  function beginPasswordRecovery(session) {
+    recoveringPassword = true;
+    if (session && session.user) user = session.user;
+    el('auth-close').hidden = true;
+    setAuthTab('reset-password');
+    el('auth-intro').textContent = 'Choisissez un mot de passe d’au moins 8 caractères et confirmez-le.';
+    openDialog(authDialog); el('auth-password').focus();
   }
   async function submitAuth(event) {
     event.preventDefault();
     if (!db) { el('auth-message').textContent = 'Supabase non configuré. Utilisez le mode démo.'; return; }
-    const button = el('auth-submit'); button.disabled = true; button.textContent = 'Un instant…';
+    const button = el('auth-submit'); button.disabled = true; setButtonContent(button, 'Un instant…', 'loader-circle');
+    button.querySelector('svg, i').classList.add('icon-spin');
     try {
       const credentials = { email: el('auth-email').value.trim(), password: el('auth-password').value };
+      if (authTab === 'reset-request') {
+        const redirect = new URL(location.origin + location.pathname); redirect.searchParams.set('flow', 'recovery');
+        const result = await db.auth.resetPasswordForEmail(credentials.email, { redirectTo: redirect.href });
+        if (result.error) throw result.error;
+        el('auth-message').classList.add('is-success');
+        el('auth-message').textContent = 'Si un compte correspond à cette adresse, un lien de récupération vous sera envoyé. Consultez aussi les courriers indésirables.';
+        return;
+      }
+      if (authTab === 'reset-password') {
+        if (credentials.password !== el('auth-password-confirm').value) throw new Error('Les deux mots de passe doivent être identiques.');
+        const session = await db.auth.getSession();
+        if (session.error || !session.data.session) throw new Error('Lien expiré ou invalide. Demandez un nouveau lien de récupération.');
+        const result = await db.auth.updateUser({ password: credentials.password });
+        if (result.error) throw result.error;
+        recoveringPassword = false;
+        const cleanUrl = new URL(location.href); cleanUrl.searchParams.delete('flow'); cleanUrl.hash = '';
+        history.replaceState(null, '', cleanUrl.href);
+        el('auth-password').value = ''; el('auth-password-confirm').value = '';
+        setAuthTab('login'); el('auth-message').classList.add('is-success'); el('auth-message').textContent = 'Votre mot de passe a été modifié.';
+        el('auth-intro').textContent = 'Votre mot de passe a été modifié. Vous pouvez reprendre votre herbier.';
+        await enterAccount(session.data.session);
+        return;
+      }
       const result = authTab === 'login' ? await db.auth.signInWithPassword(credentials) : await db.auth.signUp({
         ...credentials, options: { emailRedirectTo: window.location.origin + window.location.pathname }
       });
@@ -624,14 +928,17 @@
       if (result.data.session) await enterAccount(result.data.session);
       else el('auth-message').textContent = 'Compte créé. Vérifiez votre e-mail, puis connectez-vous.';
     } catch (error) { el('auth-message').textContent = error.message; }
-    finally { button.disabled = false; button.textContent = authTab === 'login' ? 'Se connecter' : 'Créer mon compte'; }
+    finally { button.disabled = false; setAuthTab(authTab, false); }
   }
   document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
     if (button.dataset.view === 'scanner') openScanner();
     else { if (activeDialog && activeDialog !== authDialog) closeDialog(activeDialog); showView(button.dataset.view); }
   }));
-  document.querySelector('.brand').addEventListener('click', event => { event.preventDefault(); showView('scanner'); });
+  document.querySelectorAll('.brand').forEach(brand => brand.addEventListener('click', event => { event.preventDefault(); showView('scanner'); }));
   el('hero-scan').addEventListener('click', openScanner);
+  document.querySelectorAll('[data-guided]').forEach(button => button.addEventListener('click', openGuidedSearch));
+  el('start-guided').addEventListener('click', startGuidedSearch);
+  el('guided-scan').addEventListener('click', openScanner);
   el('take-photo').addEventListener('click', async () => {
     await startCamera();
     if (!cameraStream) el('camera-input').click();
@@ -639,6 +946,15 @@
   el('import-photo').addEventListener('click', () => el('gallery-input').click());
   el('camera-input').addEventListener('change', handlePhoto);
   el('gallery-input').addEventListener('change', handlePhoto);
+  el('location-unknown').addEventListener('click', () => updateImportLocation(null, 'unknown'));
+  el('location-map').addEventListener('click', openLocationPicker);
+  el('location-current').addEventListener('click', async () => {
+    const row = current; el('location-current').disabled = true;
+    try { const position = await getPosition(); if (row !== current) return; if (position) updateImportLocation(position, 'current'); else el('import-location-status').textContent = 'Position refusée ou indisponible. Le lieu précédent est conservé.'; }
+    finally { el('location-current').disabled = false; }
+  });
+  el('location-picker-cancel').addEventListener('click', () => el('location-picker').close());
+  el('location-picker-confirm').addEventListener('click', () => { if (pickedPosition && current === locationTarget) updateImportLocation(pickedPosition, 'map'); el('location-picker').close(); });
   async function captureAndAnalyze() {
     if (scanInProgress || photoPreparationInProgress) return;
     photoPreparationInProgress = true;
@@ -661,6 +977,16 @@
     else if (photo) analyzePhoto();
   });
   el('save-encounter').addEventListener('click', saveEncounter);
+  el('discovery-talk').addEventListener('click', talkToSavedDiscovery);
+  el('discovery-delete').addEventListener('click', () => {
+    if (!selectedDiscovery) return;
+    el('delete-confirmation-text').textContent = 'Supprimer votre observation de ' + selectedDiscovery.plant.common_name + ' du ' + formatDate(selectedDiscovery.date) + ' ?';
+    el('delete-confirmation').hidden = false; el('cancel-delete').focus();
+  });
+  el('cancel-delete').addEventListener('click', () => { el('delete-confirmation').hidden = true; el('discovery-delete').focus(); });
+  el('confirm-delete').addEventListener('click', deleteSelectedDiscovery);
+  el('retry-photo-cleanup').addEventListener('click', retryPhotoCleanup);
+  el('detail-retry-cleanup').addEventListener('click', retryPhotoCleanup);
   el('exit-encounter').addEventListener('click', () => closeDialog(resultDialog));
   el('encounter-ar').addEventListener('click', async () => {
     try {
@@ -671,14 +997,17 @@
   });
   el('replay-speech').addEventListener('click', () => playAnswer(el('guide-text').textContent));
   el('microphone-button').addEventListener('click', toggleMicrophone);
+  el('conversation-form').addEventListener('submit', async event => { event.preventDefault(); const input = el('written-question'); const question = input.value; input.value = ''; await askQuestion(question); });
   el('tab-login').addEventListener('click', () => setAuthTab('login'));
   el('tab-signup').addEventListener('click', () => setAuthTab('signup'));
+  el('forgot-password').addEventListener('click', () => { setAuthTab('reset-request'); el('auth-intro').textContent = 'Recevez un lien sécurisé pour choisir un nouveau mot de passe.'; });
+  el('back-to-login').addEventListener('click', () => setAuthTab('login'));
   el('auth-form').addEventListener('submit', submitAuth);
   el('demo-button').addEventListener('click', enterDemo);
-  el('account-button').addEventListener('click', async () => {
-    if (mode === 'account') { await db.auth.signOut(); scanToken++; mode = null; user = null; discoveries = []; el('auth-close').hidden = true; renderInventory(); openDialog(authDialog); }
+  document.querySelectorAll('[data-account]').forEach(button => button.addEventListener('click', async () => {
+    if (mode === 'account') { await db.auth.signOut(); scanToken++; mode = null; user = null; discoveries = []; updateAccountButtons('Mon compte', 'user-round'); el('auth-close').hidden = true; renderInventory(); openDialog(authDialog); }
     else openDialog(authDialog);
-  });
+  }));
   document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => {
     const dialog = button.closest('.dialog-backdrop'); closeDialog(dialog);
   }));
@@ -687,16 +1016,25 @@
   async function init() {
     renderInventory();
     if (!db) {
+      el('forgot-password').hidden = true;
       el('auth-intro').textContent = 'Supabase et API de reconnaissance non configurés. Vous pouvez essayer le mode démo.';
       el('auth-form').hidden = true; document.querySelector('.auth-tabs').hidden = true;
       openDialog(authDialog); return;
     }
     db.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT' && mode === 'account') { scanToken++; mode = null; user = null; discoveries = []; el('auth-close').hidden = true; renderInventory(); openDialog(authDialog); }
+      if (event === 'PASSWORD_RECOVERY') { beginPasswordRecovery(session); }
+      else if (event === 'SIGNED_OUT' && mode === 'account') { scanToken++; mode = null; user = null; discoveries = []; updateAccountButtons('Mon compte', 'user-round'); el('auth-close').hidden = true; renderInventory(); openDialog(authDialog); }
       else if (event === 'SIGNED_IN' && session) setTimeout(() => enterAccount(session), 0);
     });
     const result = await db.auth.getSession();
+    if (recoveringPassword) {
+      if (result.data.session) beginPasswordRecovery(result.data.session);
+      else { recoveringPassword = false; setAuthTab('reset-request'); openDialog(authDialog); el('auth-message').textContent = 'Ce lien de récupération est expiré ou invalide. Demandez un nouveau lien.'; }
+      return;
+    }
+    if (initialAuthHash.get('error')) { setAuthTab('reset-request'); openDialog(authDialog); el('auth-message').textContent = 'Lien de récupération refusé ou expiré. Demandez un nouveau lien.'; return; }
     if (result.data.session) await enterAccount(result.data.session); else openDialog(authDialog);
   }
+  renderIcons();
   init();
 })();
