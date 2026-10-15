@@ -12,9 +12,11 @@
   const db = cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
   let mode = null, user = null, discoveries = [], photo = null, current = null, activeDialog = null;
   let map = null, markers = null, audioPlayer = null, recorder = null, stream = null, chunks = [];
+  const mapDiscoveryMarkers = new Map();
   let authTab = 'login', scanToken = 0, voiceReady = false, scanInProgress = false, photoPreparationInProgress = false;
   let cameraStream = null, encounter3d = null, encounterSequence = 0, saveInProgress = false;
-  let selectedDiscovery = null, encounterKind = 'new';
+  let selectedDiscovery = null, discoveryReturnFocus = null, encounterKind = 'new';
+  let profileReturnFocus = null, signingOut = false;
   let deletingDiscovery = false, cleaningPhotos = false;
   const initialAuthHash = new URLSearchParams(location.hash.slice(1));
   let recoveringPassword = initialAuthHash.get('type') === 'recovery' || new URL(location.href).searchParams.get('flow') === 'recovery';
@@ -36,8 +38,45 @@
     button.replaceChildren(createIcon(iconName), label);
     renderIcons(button);
   }
-  function updateAccountButtons(text, iconName) {
-    document.querySelectorAll('[data-account]').forEach(button => setButtonContent(button, text, iconName));
+  function updateAccountButtons() {
+    document.querySelectorAll('[data-account]').forEach(button => setButtonContent(button, 'Mon profil', 'user-round'));
+  }
+  function openProfile() {
+    if (!mode) { openDialog(authDialog); return; }
+    if (deletingDiscovery || saveInProgress) return;
+    profileReturnFocus = document.activeElement;
+    if (activeDialog) closeDialog(activeDialog);
+    const account = mode === 'account' && user;
+    const metadata = account ? user.user_metadata || {} : {};
+    el('profile-name').textContent = account ? metadata.display_name || metadata.full_name || (user.email || '').split('@')[0] || 'Votre carnet de nature' : 'Votre carnet de démonstration';
+    el('profile-email').textContent = account ? user.email || '' : '';
+    el('profile-email').hidden = !el('profile-email').textContent;
+    el('profile-status').textContent = account ? 'Compte personnel' : 'Mode démo · cet appareil';
+    el('profile-description').textContent = account ? 'Vos plantes, vos balades, vos souvenirs. Retrouvez vos découvertes en vous connectant à votre compte.' : 'Vos découvertes de démonstration sont conservées dans ce navigateur, sur cet appareil.';
+    el('profile-discoveries').textContent = discoveries.length;
+    el('profile-species').textContent = new Set(discoveries.map(row => String(row.plant.scientific_name || row.plantId || row.plant.id || row.plant.common_name).trim().toLowerCase())).size;
+    el('profile-places').textContent = mapPoints().length;
+    el('profile-login').hidden = Boolean(account) || !db;
+    el('profile-signout').hidden = !account;
+    el('profile-message').textContent = '';
+    openDialog(el('profile-dialog'));
+  }
+  function clearAccountSession() {
+    scanToken++; mode = null; user = null; discoveries = []; selectedDiscovery = null;
+    updateAccountButtons(); el('auth-close').hidden = true;
+    renderInventory(); if (map) renderMap();
+    setAuthTab('login'); openDialog(authDialog);
+  }
+  async function signOutFromProfile() {
+    if (signingOut || mode !== 'account' || !db || !user) return;
+    signingOut = true; el('profile-signout').disabled = true; el('profile-message').textContent = '';
+    const uid = user.id;
+    try {
+      const result = await db.auth.signOut();
+      if (result.error) throw result.error;
+      if (mode === 'account' && user && user.id === uid) clearAccountSession();
+    } catch (error) { el('profile-message').textContent = error.message || 'La déconnexion a échoué. Réessayez.'; }
+    finally { signingOut = false; el('profile-signout').disabled = false; }
   }
 
   // Le flux vidéo reste ouvert pendant l'analyse ET pendant la rencontre.
@@ -139,7 +178,8 @@
 
   function showView(name) {
     Object.entries(views).forEach(([key, view]) => { view.hidden = key !== name; });
-    document.querySelectorAll('.bottom-nav button, .desktop-nav button').forEach(button => {
+    document.body.classList.toggle('is-home', name === 'scanner');
+    document.querySelectorAll('.bottom-nav button, .desktop-nav button, .home-navigation [data-view]').forEach(button => {
       const active = button.dataset.view === name;
       button.classList.toggle('is-active', active);
       if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
@@ -177,6 +217,16 @@
     document.body.style.overflow = '';
     document.body.classList.remove('is-immersive');
     document.body.classList.remove('is-scanning');
+    if (dialog === el('profile-dialog')) {
+      if (profileReturnFocus && profileReturnFocus.isConnected) profileReturnFocus.focus();
+      profileReturnFocus = null;
+    }
+    if (dialog === el('discovery-dialog')) {
+      const target = discoveryReturnFocus && discoveryReturnFocus.isConnected ? discoveryReturnFocus :
+        el('inventory-list').querySelector('.plant-card-open') || document.querySelector('.inventory-toolbar [data-view="scanner"]');
+      if (target) target.focus();
+      discoveryReturnFocus = null;
+    }
   }
   function openScanner() {
     if (!mode) { if (activeDialog && activeDialog !== authDialog) closeDialog(activeDialog); openDialog(authDialog); return; }
@@ -213,7 +263,7 @@
   function enterDemo() {
     scanToken++; mode = 'demo'; user = null; discoveries = loadDemo();
     el('auth-close').hidden = false;
-    updateAccountButtons('Mode démo · Connexion', 'user-round');
+    updateAccountButtons();
     el('mode-description').textContent = 'Mode démo : reconnaissance simulée et photos conservées sur cet appareil.';
     el('inventory-subtitle').textContent = 'Mode démo · découvertes enregistrées sur cet appareil.';
     closeDialog(authDialog); renderInventory();
@@ -224,7 +274,7 @@
     const changed = mode !== 'account' || !user || user.id !== session.user.id;
     mode = 'account'; user = session.user;
     el('auth-close').hidden = true;
-    updateAccountButtons('Se déconnecter', 'log-out');
+    updateAccountButtons();
     el('mode-description').textContent = 'Votre herbier et vos photos sont privés et liés à votre compte.';
     el('inventory-subtitle').textContent = 'Vos découvertes personnelles, enregistrées dans votre compte.';
     if (activeDialog === authDialog) closeDialog(authDialog);
@@ -605,9 +655,10 @@
     if (current.position) { locationPickerMap.setView([current.position.lat, current.position.lng], 12); selectPickerPosition(current.position); }
     setTimeout(() => locationPickerMap.invalidateSize(), 80);
   }
-  async function openDiscovery(id) {
+  async function openDiscovery(id, confirmDelete = false) {
     const row = discoveries.find(item => item.id === id);
-    if (!row) return;
+    if (!row || deletingDiscovery) return;
+    discoveryReturnFocus = document.activeElement;
     selectedDiscovery = row;
     el('delete-confirmation').hidden = true; el('detail-retry-cleanup').hidden = true;
     el('discovery-delete').hidden = false; el('discovery-talk').disabled = false;
@@ -627,6 +678,7 @@
     if (row.photoUrl) image.src = row.photoUrl; else image.removeAttribute('src');
     image.alt = 'Votre photo de ' + row.plant.common_name;
     openDialog(el('discovery-dialog'));
+    if (confirmDelete) requestDiscoveryDeletion();
     if (row.photoPath && mode === 'account' && (!row.signedAt || Date.now() - row.signedAt > 50 * 60 * 1000)) {
       const uid = user && user.id;
       const signed = await db.storage.from(bucket).createSignedUrl(row.photoPath, 3600);
@@ -634,6 +686,12 @@
       if (signed.error) el('discovery-error').textContent = 'Photo indisponible : ' + signed.error.message;
       else { row.photoUrl = signed.data.signedUrl; row.signedAt = Date.now(); image.src = row.photoUrl; image.hidden = false; }
     }
+  }
+  function requestDiscoveryDeletion() {
+    if (!selectedDiscovery || deletingDiscovery) return;
+    el('delete-confirmation-text').textContent = 'Supprimer votre découverte de ' + selectedDiscovery.plant.common_name + ' du ' + formatDate(selectedDiscovery.date) + ' ?';
+    el('delete-confirmation').hidden = false;
+    el('cancel-delete').focus();
   }
   function talkToSavedDiscovery() {
     const row = selectedDiscovery;
@@ -818,10 +876,6 @@
     const latest = discoveries.reduce((best, row) => !best || new Date(row.date) > new Date(best.date) ? row : best, null);
     discoveries.forEach(row => {
       const card = document.createElement('article'); card.className = 'plant-card';
-      card.tabIndex = 0; card.setAttribute('role', 'button');
-      card.setAttribute('aria-label', 'Ouvrir la fiche de ' + row.plant.common_name + ', ' + formatDate(row.date));
-      card.addEventListener('click', () => openDiscovery(row.id));
-      card.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDiscovery(row.id); } });
       if (row === latest) card.classList.add('plant-card-featured');
       const media = document.createElement('div'); media.className = 'plant-card-media';
       const image = document.createElement('img'); image.className = 'plant-card-photo';
@@ -838,31 +892,91 @@
       const location = document.createElement('p'); location.className = 'plant-card-location'; location.append(createIcon('map-pin'), document.createTextNode(formatLocation(row.position))); renderIcons(location);
       body.append(date, title, latin, summary, location);
       if (row.photoError) { const error = document.createElement('p'); error.className = 'form-message'; error.textContent = 'Photo indisponible : reconnectez-vous et réessayez.'; body.append(error); }
+      const actions = document.createElement('div'); actions.className = 'plant-card-actions';
+      const openButton = document.createElement('button'); openButton.type = 'button'; openButton.className = 'plant-card-open';
+      openButton.textContent = 'Voir la fiche';
+      openButton.setAttribute('aria-label', 'Ouvrir la fiche de ' + row.plant.common_name + ', ' + formatDate(row.date));
+      openButton.addEventListener('click', () => openDiscovery(row.id));
+      const deleteButton = document.createElement('button'); deleteButton.type = 'button'; deleteButton.className = 'plant-card-delete';
+      deleteButton.append(createIcon('trash-2'), document.createTextNode('Supprimer'));
+      deleteButton.setAttribute('aria-label', 'Supprimer la découverte de ' + row.plant.common_name + ', ' + formatDate(row.date));
+      deleteButton.addEventListener('click', () => openDiscovery(row.id, true));
+      actions.append(openButton, deleteButton); body.append(actions); renderIcons(actions);
       card.append(media, body); list.append(card);
     });
   }
+  function mapPoints() {
+    return discoveries.filter(row => row.position && row.position.lat != null && row.position.lng != null &&
+      Number.isFinite(Number(row.position.lat)) && Number.isFinite(Number(row.position.lng)) &&
+      Math.abs(Number(row.position.lat)) <= 90 && Math.abs(Number(row.position.lng)) <= 180);
+  }
+  function fitDiscoveriesOnMap() {
+    if (!map) return;
+    map.closePopup();
+    const points = mapPoints();
+    const bounds = L.latLngBounds([[41.33, 8.53], [43.04, 9.57]]);
+    points.forEach(row => bounds.extend([Number(row.position.lat), Number(row.position.lng)]));
+    map.fitBounds(bounds, { paddingTopLeft: [28, 70], paddingBottomRight: [28, 45], animate: false });
+  }
+  function selectMapDiscovery(id) {
+    const marker = mapDiscoveryMarkers.get(id);
+    if (map && marker) {
+      map.setView(marker.getLatLng(), Math.max(map.getZoom(), 13), { animate: false });
+      marker.openPopup();
+    } else openDiscovery(id);
+  }
   function renderMap() {
-    const points = discoveries.filter(row => row.position && Number.isFinite(Number(row.position.lat)) && Number.isFinite(Number(row.position.lng)));
+    const points = mapPoints();
     el('map-count').textContent = points.length + (points.length > 1 ? ' lieux enregistrés' : ' lieu enregistré');
+    el('map-empty').hidden = points.length > 0;
+    document.querySelector('.map-list-hint').hidden = !points.length;
+    const unlocated = discoveries.length - points.length;
+    el('map-unlocated').hidden = !unlocated;
+    el('map-unlocated').textContent = unlocated + (unlocated > 1 ? ' découvertes sans localisation, à retrouver dans votre herbier.' : ' découverte sans localisation, à retrouver dans votre herbier.');
+    const list = el('map-discoveries'); list.replaceChildren();
+    points.forEach((row, index) => {
+      const item = document.createElement('li'), button = document.createElement('button');
+      button.type = 'button'; button.className = 'map-discovery'; button.dataset.discoveryId = row.id;
+      button.setAttribute('aria-label', 'Situer ' + row.plant.common_name + ', ' + formatLocation(row.position) + ', ' + formatDate(row.date));
+      const number = document.createElement('span'); number.className = 'map-discovery-number'; number.textContent = index + 1; number.setAttribute('aria-hidden', 'true');
+      const copy = document.createElement('span'); copy.className = 'map-discovery-copy';
+      const name = document.createElement('strong'); name.textContent = row.plant.common_name;
+      const location = document.createElement('span'); location.textContent = formatLocation(row.position);
+      const date = document.createElement('time'); date.dateTime = row.date; date.textContent = formatDate(row.date);
+      copy.append(name, location, date); button.append(number, copy, createIcon('arrow-up-right'));
+      button.addEventListener('click', () => selectMapDiscovery(row.id));
+      item.append(button); list.append(item);
+    });
+    renderIcons(list);
+    el('map-fit').disabled = !window.L;
     if (!window.L) { el('map-message').textContent = 'La carte nécessite Internet pour charger Leaflet et OpenStreetMap.'; return; }
-    el('map-message').textContent = points.length ? '' : 'Aucun lieu enregistré. Autorisez la localisation lors d’une découverte.';
+    el('map-message').textContent = '';
     if (!map) {
-      map = L.map('map', { scrollWheelZoom: false }).setView([42.08, 9.08], 8);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+      const animateMap = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      map = L.map('map', { scrollWheelZoom: false, zoomControl: false, minZoom: 6, maxZoom: 18, zoomSnap: .25, fadeAnimation: animateMap, zoomAnimation: animateMap, markerZoomAnimation: animateMap }).setView([42.16, 9.08], 8);
+      L.control.zoom({ position: 'bottomright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(map);
+      window.BulabuleddaMap.addTo(map, message => { el('map-message').textContent = message; });
       markers = L.featureGroup().addTo(map);
     }
-    markers.clearLayers();
-    points.forEach(row => {
+    markers.clearLayers(); mapDiscoveryMarkers.clear();
+    points.forEach((row, index) => {
       const popup = document.createElement('div');
       if (row.photoUrl) { const image = document.createElement('img'); image.className = 'popup-photo'; image.src = row.photoUrl; image.alt = ''; popup.append(image); }
       const name = document.createElement('div'); name.className = 'popup-title'; name.textContent = row.plant.common_name;
       const date = document.createElement('div'); date.className = 'popup-meta'; date.textContent = formatDate(row.date);
       const location = document.createElement('div'); location.className = 'popup-meta popup-location'; location.append(createIcon('map-pin'), document.createTextNode(formatLocation(row.position))); renderIcons(location);
       popup.append(name, date, location);
-      L.circleMarker([row.position.lat, row.position.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#334b38', fillOpacity: 1 }).bindPopup(popup).addTo(markers);
+      const open = document.createElement('button'); open.type = 'button'; open.className = 'map-popup-open'; open.textContent = 'Voir cette découverte';
+      open.addEventListener('click', () => openDiscovery(row.id)); popup.append(open);
+      const icon = L.divIcon({ className: 'map-plant-marker', html: '<span class="map-marker-flower" aria-hidden="true">✿</span><span class="map-marker-number">' + (index + 1) + '</span>', iconSize: [46, 46], iconAnchor: [23, 23], popupAnchor: [0, -22] });
+      const marker = L.marker([Number(row.position.lat), Number(row.position.lng)], { icon, title: row.plant.common_name, alt: 'Découverte ' + (index + 1) + ' : ' + row.plant.common_name, riseOnHover: true }).bindPopup(popup, { className: 'map-plant-popup', maxWidth: 250 }).addTo(markers);
+      marker.on('popupopen', () => {
+        list.querySelectorAll('.map-discovery').forEach(button => { if (button.dataset.discoveryId === String(row.id)) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current'); });
+      });
+      marker.on('popupclose', () => { const button = Array.from(list.querySelectorAll('.map-discovery')).find(button => button.dataset.discoveryId === String(row.id)); if (button) button.removeAttribute('aria-current'); });
+      mapDiscoveryMarkers.set(row.id, marker);
     });
-    if (points.length === 1) map.setView([points[0].position.lat, points[0].position.lng], 11);
-    else if (points.length > 1) map.fitBounds(markers.getBounds().pad(0.25));
+    fitDiscoveriesOnMap();
   }
   function setAuthTab(tab, clearMessage = true) {
     authTab = tab;
@@ -934,8 +1048,11 @@
     if (button.dataset.view === 'scanner') openScanner();
     else { if (activeDialog && activeDialog !== authDialog) closeDialog(activeDialog); showView(button.dataset.view); }
   }));
-  document.querySelectorAll('.brand').forEach(brand => brand.addEventListener('click', event => { event.preventDefault(); showView('scanner'); }));
-  el('hero-scan').addEventListener('click', openScanner);
+  document.querySelectorAll('.brand, [data-home]').forEach(brand => brand.addEventListener('click', event => { event.preventDefault(); if (activeDialog && activeDialog !== authDialog) closeDialog(activeDialog); showView('scanner'); }));
+  document.querySelectorAll('[data-intro]').forEach(link => link.addEventListener('click', event => {
+    event.preventDefault(); showView('scanner');
+    el('home-intro').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }));
   document.querySelectorAll('[data-guided]').forEach(button => button.addEventListener('click', openGuidedSearch));
   el('start-guided').addEventListener('click', startGuidedSearch);
   el('guided-scan').addEventListener('click', openScanner);
@@ -978,11 +1095,8 @@
   });
   el('save-encounter').addEventListener('click', saveEncounter);
   el('discovery-talk').addEventListener('click', talkToSavedDiscovery);
-  el('discovery-delete').addEventListener('click', () => {
-    if (!selectedDiscovery) return;
-    el('delete-confirmation-text').textContent = 'Supprimer votre observation de ' + selectedDiscovery.plant.common_name + ' du ' + formatDate(selectedDiscovery.date) + ' ?';
-    el('delete-confirmation').hidden = false; el('cancel-delete').focus();
-  });
+  el('map-fit').addEventListener('click', fitDiscoveriesOnMap);
+  el('discovery-delete').addEventListener('click', requestDiscoveryDeletion);
   el('cancel-delete').addEventListener('click', () => { el('delete-confirmation').hidden = true; el('discovery-delete').focus(); });
   el('confirm-delete').addEventListener('click', deleteSelectedDiscovery);
   el('retry-photo-cleanup').addEventListener('click', retryPhotoCleanup);
@@ -1004,10 +1118,9 @@
   el('back-to-login').addEventListener('click', () => setAuthTab('login'));
   el('auth-form').addEventListener('submit', submitAuth);
   el('demo-button').addEventListener('click', enterDemo);
-  document.querySelectorAll('[data-account]').forEach(button => button.addEventListener('click', async () => {
-    if (mode === 'account') { await db.auth.signOut(); scanToken++; mode = null; user = null; discoveries = []; updateAccountButtons('Mon compte', 'user-round'); el('auth-close').hidden = true; renderInventory(); openDialog(authDialog); }
-    else openDialog(authDialog);
-  }));
+  document.querySelectorAll('[data-account]').forEach(button => button.addEventListener('click', openProfile));
+  el('profile-signout').addEventListener('click', signOutFromProfile);
+  el('profile-login').addEventListener('click', () => { closeDialog(el('profile-dialog')); setAuthTab('login'); openDialog(authDialog); });
   document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => {
     const dialog = button.closest('.dialog-backdrop'); closeDialog(dialog);
   }));
@@ -1023,7 +1136,7 @@
     }
     db.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') { beginPasswordRecovery(session); }
-      else if (event === 'SIGNED_OUT' && mode === 'account') { scanToken++; mode = null; user = null; discoveries = []; updateAccountButtons('Mon compte', 'user-round'); el('auth-close').hidden = true; renderInventory(); openDialog(authDialog); }
+      else if (event === 'SIGNED_OUT' && mode === 'account') clearAccountSession();
       else if (event === 'SIGNED_IN' && session) setTimeout(() => enterAccount(session), 0);
     });
     const result = await db.auth.getSession();

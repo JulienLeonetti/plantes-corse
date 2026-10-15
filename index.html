@@ -10,20 +10,23 @@
     }
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f7f5ee">
+  <meta name="theme-color" content="#142d13">
   <meta name="description" content="Découvrez les plantes de Corse, gardez vos trouvailles et retrouvez-les sur la carte.">
-  <title>Maquis — Les plantes de Corse</title>
+  <title>Bulabuledda — À la rencontre du maquis corse</title>
+  <link rel="preload" as="image" href="images/corse-paysage.avif" type="image/avif">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/theme.css">
+  <link rel="stylesheet" href="assets/css/home.css">
+  <link rel="stylesheet" href="assets/css/journal.css">
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
   </script>
 </head>
-<body>
-  <aside class="desktop-sidebar" aria-label="Maquis, espace de navigation">
-    <a class="brand" href="#scanner" aria-label="Maquis, accueil">
-      <span class="brand-mark" aria-hidden="true"><i data-lucide="flower-2" aria-hidden="true"></i></span>
-      <span>maquis<span class="brand-dot">.</span></span>
+<body class="is-home">
+  <aside class="desktop-sidebar" aria-label="Bulabuledda, espace de navigation">
+    <a class="brand brand-logo" href="#scanner" aria-label="Bulabuledda, accueil">
+      <img src="images/bulabuledda-logo-terre%20(1).png" width="418" height="418" alt="Bulabuledda, la coccinelle du maquis">
     </a>
     <p class="sidebar-caption">LE CARNET BOTANIQUE<br>DES PLANTES DE CORSE</p>
     <nav class="desktop-nav" aria-label="Navigation principale sur ordinateur">
@@ -33,74 +36,47 @@
     </nav>
     <div class="sidebar-footer">
       <p>La Corse,<br><em>au fil des rencontres.</em></p>
-      <button class="account-button" data-account type="button"><i data-lucide="user-round" aria-hidden="true"></i><span>Mon compte</span></button>
+      <button class="account-button" data-account type="button"><i data-lucide="user-round" aria-hidden="true"></i><span>Mon profil</span></button>
     </div>
   </aside>
   <div class="app-shell">
-    <header class="site-header">
-      <a class="brand" href="#scanner" aria-label="Maquis, accueil">
-        <span class="brand-mark" aria-hidden="true"><i data-lucide="flower-2" aria-hidden="true"></i></span>
-        <span>maquis<span class="brand-dot">.</span></span>
-      </a>
-      <button id="account-button" class="account-button" data-account type="button"><i data-lucide="user-round" aria-hidden="true"></i><span>Mon compte</span></button>
+    <header class="app-header">
+      <button class="home-return" type="button" data-home><i data-lucide="arrow-left" aria-hidden="true"></i><span>Accueil</span></button>
+      <nav id="home-navigation" class="home-navigation" aria-label="Navigation principale sur ordinateur">
+        <button type="button" data-view="plantes">Mon herbier</button>
+        <button type="button" data-view="scanner" class="is-active" aria-current="page"><i data-lucide="scan-line" aria-hidden="true"></i>Scanner</button>
+        <button type="button" data-view="carte">La carte</button>
+        <a href="#home-intro" data-intro>L’expérience</a>
+        <button type="button" data-account><i data-lucide="user-round" aria-hidden="true"></i><span>Mon profil</span></button>
+      </nav>
+      <button class="mobile-profile-link" type="button" data-account aria-label="Mon profil"><i data-lucide="user-round" aria-hidden="true"></i><span>Mon profil</span></button>
     </header>
 
     <main>
       <section id="view-scanner" class="view" aria-labelledby="scanner-title">
-        <div class="hero">
-          <div class="hero-copy">
-            <p class="eyebrow"><span class="eyebrow-line"></span> LE MAQUIS À PORTÉE DE MAIN</p>
-            <h1 id="scanner-title">Chaque plante<br>a <em>son histoire.</em></h1>
-            <p class="hero-description">Une promenade en Corse devient un carnet de découvertes. Photographiez une plante et laissez-vous guider.</p>
-            <div class="hero-actions">
-              <button class="button button-primary" id="hero-scan" type="button">
-                <i data-lucide="scan-line" aria-hidden="true"></i>
-                Découvrir une plante
-              </button>
-              <span class="hero-note">CAMÉRA OU GALERIE</span>
-            </div>
-            <button class="text-link guided-access" type="button" data-guided><i data-lucide="compass" aria-hidden="true"></i>Recherche guidée : trouver une plante</button>
+        <div class="landing-stage">
+          <div class="landing-art">
+            <img class="landing-landscape" src="images/corse-paysage.avif" width="2670" height="1780" fetchpriority="high" decoding="async" alt="Le soleil traverse les pins et éclaire les fleurs du maquis corse.">
           </div>
-          <div class="hero-art" role="img" aria-label="Illustration de branches d'immortelle dans le maquis corse">
-            <div class="hero-art-sun"></div>
-            <div class="hero-art-hill hill-back"></div>
-            <div class="hero-art-hill hill-front"></div>
-            <img src="images/immortelle.svg" alt="">
-            <span class="art-label">L’IMMORTELLE DU MAQUIS</span>
+          <div class="landing-copy">
+            <h1 id="scanner-title">La Corse<br>se découvre<br><em>de près.</em></h1>
+          </div>
+          <div class="landing-story">
+            <p class="hero-description">Une photo, la voix d’un berger,<br>et le maquis qui prend vie.</p>
+            <p class="landing-story-detail">Au détour d’un sentier, mettez un nom sur les plantes qui vous entourent. Écoutez leurs histoires et composez, au fil des balades, votre propre herbier de Corse.</p>
+            <ul class="landing-details" aria-label="L’esprit de vos découvertes"><li><i data-lucide="leaf" aria-hidden="true"></i>Une plante</li><li><i data-lucide="audio-lines" aria-hidden="true"></i>Une histoire</li><li><i data-lucide="bookmark" aria-hidden="true"></i>Un souvenir</li></ul>
           </div>
         </div>
 
-        <div class="section-heading">
-          <div><p class="eyebrow">VOTRE COMPAGNON DE ROUTE</p><h2>Le maquis se raconte.</h2></div>
-          <span class="section-index">01 — 03</span>
-        </div>
-
-        <div class="feature-grid">
-          <article class="feature-card feature-card-guide">
-            <div class="feature-icon"><i data-lucide="scan-search" aria-hidden="true"></i></div>
-            <span class="feature-number">01</span>
-            <h3>Regardez de plus près</h3>
-            <p>Une photo suffit pour commencer à explorer les plantes du maquis.</p>
-          </article>
-          <article class="feature-card feature-card-voice">
-            <div class="feature-icon"><i data-lucide="audio-lines" aria-hidden="true"></i></div>
-            <span class="feature-number">02</span>
-            <h3>Écoutez le berger</h3>
-            <p>Caractéristiques, floraison ou légendes : choisissez ce qui vous intrigue.</p>
-          </article>
-          <article class="feature-card feature-card-memory">
-            <div class="feature-icon"><i data-lucide="map-pin" aria-hidden="true"></i></div>
-            <span class="feature-number">03</span>
-            <h3>Gardez une trace</h3>
-            <p>Votre photo, votre lieu, votre histoire : chaque rencontre rejoint l'herbier.</p>
-          </article>
-        </div>
-
-        <div class="discovery-strip">
-          <span class="strip-symbol" aria-hidden="true"><i data-lucide="sprout" aria-hidden="true"></i></span>
-          <div><strong>La nature se découvre à son rythme.</strong><span id="mode-description">Connectez-vous pour enregistrer vos découvertes, ou essayez le mode démo.</span></div>
-          <button class="text-link" type="button" data-view="plantes">Voir l'herbier <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
-        </div>
+        <section id="home-intro" class="home-intro" aria-labelledby="home-intro-title">
+          <div class="home-intro-copy"><p class="eyebrow">À CHAQUE BALADE, UNE RENCONTRE</p><h2 id="home-intro-title">Le nez dehors.<br>Les yeux grands ouverts.</h2><p>Une plante au bord du chemin, un parfum familier, une curiosité. Bulabuledda vous accompagne pour découvrir ce qui pousse tout près de vous.</p><button class="home-guided-link" type="button" data-guided>Explorer avec le berger<i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div>
+          <ol class="home-steps">
+            <li><span class="home-step-number">01</span><div><h3>Arrêtez-vous un instant.</h3><p>Photographiez la plante qui vous intrigue, sur le chemin ou depuis votre galerie.</p></div><i data-lucide="scan-line" aria-hidden="true"></i></li>
+            <li><span class="home-step-number">02</span><div><h3>Laissez le maquis parler.</h3><p>Le berger vous accompagne : caractéristiques, floraison et histoires à écouter.</p></div><i data-lucide="audio-lines" aria-hidden="true"></i></li>
+            <li><span class="home-step-number">03</span><div><h3>Gardez un petit bout de Corse.</h3><p>Votre photo et son lieu rejoignent votre herbier. Un souvenir de plus, à retrouver sur la carte.</p></div><i data-lucide="map-pin" aria-hidden="true"></i></li>
+          </ol>
+        </section>
+        <footer class="home-footer"><span id="mode-description">Connectez-vous pour enregistrer vos découvertes, ou essayez le mode démo.</span><button type="button" data-view="plantes">Ouvrir mon herbier<i data-lucide="arrow-up-right" aria-hidden="true"></i></button></footer>
       </section>
 
       <section id="view-plantes" class="view" hidden aria-labelledby="plantes-title">
@@ -116,8 +92,28 @@
       </section>
 
       <section id="view-carte" class="view" hidden aria-labelledby="carte-title">
-        <div class="page-intro"><p class="eyebrow">SUR LES SENTIERS DE CORSE</p><h1 id="carte-title">La carte <em>des trouvailles.</em></h1><p>Retrouvez les plantes découvertes et les lieux où vous les avez croisées.</p></div>
-        <div class="map-layout"><div id="map" role="application" aria-label="Carte interactive des découvertes en Corse"></div><div class="map-side"><span class="map-side-kicker">VOTRE PARCOURS</span><strong id="map-count">0 lieu enregistré</strong><p>Retrouvez vos découvertes et la ville ou le village le plus proche.</p><div class="map-legend"><span></span> Mes découvertes</div></div></div>
+        <div class="page-intro map-intro">
+          <div><h1 id="carte-title">La carte des <em>trouvailles.</em></h1><p>Un petit coin de Corse. Une plante. Un souvenir à retrouver.</p></div>
+          <div class="map-postmark" aria-hidden="true"><i data-lucide="sun" aria-hidden="true"></i><span>Ça pousse<br>en Corse !</span></div>
+        </div>
+        <div class="map-layout">
+          <div class="map-canvas">
+            <div class="map-toolbar"><span class="map-paper-label"><i data-lucide="flower-2" aria-hidden="true"></i> Mon île, au naturel</span><button id="map-fit" type="button" class="map-tool"><i data-lucide="scan" aria-hidden="true"></i>Toute la Corse</button></div>
+            <div id="map" role="region" tabindex="0" aria-label="Carte interactive des découvertes en Corse"></div>
+            <div class="map-rose" aria-hidden="true"><span>N</span><i data-lucide="move-up"></i></div>
+            <div class="map-caption"><span class="map-flower" aria-hidden="true">✿</span> Chaque fleur, une découverte.</div>
+          </div>
+          <aside class="map-side" aria-labelledby="map-side-title">
+            <span class="map-side-kicker">LE CARNET DE BALADE</span>
+            <h2 id="map-side-title">Mes petits<br>coins de nature.</h2>
+            <div class="map-totals"><span class="map-flower" aria-hidden="true">✿</span><strong id="map-count">0 lieu enregistré</strong></div>
+            <p class="map-list-hint">Choisissez une trouvaille pour la situer.</p>
+            <ol id="map-discoveries" class="map-discoveries" aria-label="Découvertes localisées"></ol>
+            <div id="map-empty" class="map-empty"><i data-lucide="sprout" aria-hidden="true"></i><p>La prochaine balade<br>laissera sa petite fleur ici.</p><button class="button button-primary button-small" type="button" data-view="scanner"><i data-lucide="plus" aria-hidden="true"></i>Une nouvelle découverte</button></div>
+            <p id="map-unlocated" class="map-unlocated" hidden></p>
+            <button class="map-herbarium" type="button" data-view="plantes">Retrouver tout mon herbier<i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+          </aside>
+        </div>
         <p id="map-message" class="map-message" role="status"></p>
       </section>
     </main>
@@ -216,13 +212,29 @@
       <dl id="discovery-facts" class="discovery-facts"></dl>
       <p id="discovery-error" class="form-message" role="alert"></p>
       <button id="discovery-talk" type="button" class="button button-primary"><i data-lucide="messages-square" aria-hidden="true"></i>Parler au berger</button>
-      <button id="discovery-delete" type="button" class="button button-danger"><i data-lucide="trash-2" aria-hidden="true"></i>Supprimer cette observation</button>
-      <div id="delete-confirmation" class="notice" hidden>
-        <p id="delete-confirmation-text"></p><p>Cette action supprimera l’observation et sa photo personnelle. Elle est irréversible.</p>
-        <button id="cancel-delete" class="button button-outline" type="button">Conserver l’observation</button>
+      <button id="discovery-delete" type="button" class="button button-danger"><i data-lucide="trash-2" aria-hidden="true"></i>Supprimer cette découverte</button>
+      <div id="delete-confirmation" class="notice" role="group" aria-labelledby="delete-confirmation-text" hidden>
+        <p id="delete-confirmation-text"></p><p>Cette action supprimera la découverte et sa photo personnelle. Elle est irréversible.</p>
+        <button id="cancel-delete" class="button button-outline" type="button">Conserver la découverte</button>
         <button id="confirm-delete" class="button button-danger" type="button">Confirmer la suppression</button>
       </div>
       <button id="detail-retry-cleanup" class="button button-outline" type="button" hidden>Réessayer la suppression de la photo</button>
+    </section>
+  </div>
+
+  <div id="profile-dialog" class="dialog-backdrop" hidden>
+    <section class="dialog profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+      <button class="icon-close" type="button" data-close aria-label="Fermer le profil"><i data-lucide="x" aria-hidden="true"></i></button>
+      <span class="profile-avatar" aria-hidden="true"><i data-lucide="user-round" aria-hidden="true"></i></span>
+      <p class="eyebrow">VOTRE PETIT COIN DE NATURE</p><h2 id="profile-title">Mon profil.</h2>
+      <p id="profile-name" class="profile-name"></p><p id="profile-email" class="profile-email"></p>
+      <span id="profile-status" class="profile-status"></span>
+      <p id="profile-description" class="profile-description"></p>
+      <dl class="profile-stats"><div><dt>Découvertes</dt><dd id="profile-discoveries">0</dd></div><div><dt>Espèces</dt><dd id="profile-species">0</dd></div><div><dt>Lieux</dt><dd id="profile-places">0</dd></div></dl>
+      <div class="profile-actions"><button class="button button-primary" type="button" data-view="plantes"><i data-lucide="leaf" aria-hidden="true"></i>Mon herbier</button><button class="button button-outline" type="button" data-view="carte"><i data-lucide="map" aria-hidden="true"></i>Ma carte</button></div>
+      <button id="profile-login" class="profile-session" type="button"><i data-lucide="log-in" aria-hidden="true"></i>Me connecter à mon compte</button>
+      <button id="profile-signout" class="profile-session" type="button" hidden><i data-lucide="log-out" aria-hidden="true"></i>Se déconnecter</button>
+      <p id="profile-message" class="form-message" role="alert"></p>
     </section>
   </div>
 
@@ -252,6 +264,7 @@
   <script src="config.js" onerror="window.MAQUIS_CONFIG_MISSING=true"></script>
   <script src="data/plantes.js"></script>
   <script src="data/communes-corse.js"></script>
+  <script src="assets/js/cartography.js"></script>
   <script src="assets/js/script.js"></script>
 </body>
 </html>
