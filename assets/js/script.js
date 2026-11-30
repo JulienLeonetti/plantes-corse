@@ -9,15 +9,17 @@
   const el = id => document.getElementById(id);
   const views = { scanner: el('view-scanner'), plantes: el('view-plantes'), carte: el('view-carte') };
   const scanDialog = el('scan-dialog'), resultDialog = el('result-dialog'), authDialog = el('auth-dialog');
+  const captureDialog = scanDialog.querySelector('.capture-dialog');
   const db = cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
   let mode = null, user = null, discoveries = [], photo = null, current = null, activeDialog = null;
   let map = null, markers = null, audioPlayer = null, recorder = null, stream = null, chunks = [];
   const mapDiscoveryMarkers = new Map();
   let authTab = 'login', scanToken = 0, voiceReady = false, scanInProgress = false, photoPreparationInProgress = false;
-  let cameraStream = null, encounter3d = null, encounterSequence = 0, saveInProgress = false;
+  let cameraStream = null, scannerReturnFocus = null, encounter3d = null, encounterSequence = 0, saveInProgress = false;
   let selectedDiscovery = null, discoveryReturnFocus = null, encounterKind = 'new';
   let profileReturnFocus = null, signingOut = false;
   let deletingDiscovery = false, cleaningPhotos = false;
+  let authPending = false, authReturnFocus = null, afterAuth = null;
   const initialAuthHash = new URLSearchParams(location.hash.slice(1));
   let recoveringPassword = initialAuthHash.get('type') === 'recovery' || new URL(location.href).searchParams.get('flow') === 'recovery';
   let locationPickerMap = null, locationPickerMarker = null, pickedPosition = null, locationTarget = null;
@@ -39,20 +41,37 @@
     renderIcons(button);
   }
   function updateAccountButtons() {
-    document.querySelectorAll('[data-account]').forEach(button => setButtonContent(button, 'Mon profil', 'user-round'));
+    document.body.classList.toggle('is-guest', !mode);
+    const [label, icon] = mode ? ['Mon profil', 'user-round'] : ['Connexion', 'log-in'];
+    document.querySelectorAll('[data-account]').forEach(button => setButtonContent(button, label, icon));
+  }
+  function requestAuth(next = null) {
+    if (activeDialog === authDialog) return;
+    if (activeDialog) closeDialog(activeDialog);
+    authReturnFocus = document.activeElement;
+    afterAuth = next;
+    setAuthTab('login');
+    openDialog(authDialog);
+  }
+  function finishAuth() {
+    if (activeDialog !== authDialog) return;
+    const next = afterAuth;
+    closeDialog(authDialog, true);
+    if (next) next();
   }
   function openProfile() {
-    if (!mode) { openDialog(authDialog); return; }
+    if (!mode) { requestAuth(); return; }
     if (deletingDiscovery || saveInProgress) return;
     profileReturnFocus = document.activeElement;
     if (activeDialog) closeDialog(activeDialog);
     const account = mode === 'account' && user;
     const metadata = account ? user.user_metadata || {} : {};
-    el('profile-name').textContent = account ? metadata.display_name || metadata.full_name || (user.email || '').split('@')[0] || 'Votre carnet de nature' : 'Votre carnet de démonstration';
+    el('profile-name').textContent = account ? metadata.display_name || metadata.full_name || (user.email || '').split('@')[0] || 'Votre carnet de nature' : 'Mon carnet local';
     el('profile-email').textContent = account ? user.email || '' : '';
     el('profile-email').hidden = !el('profile-email').textContent;
-    el('profile-status').textContent = account ? 'Compte personnel' : 'Mode démo · cet appareil';
-    el('profile-description').textContent = account ? 'Vos plantes, vos balades, vos souvenirs. Retrouvez vos découvertes en vous connectant à votre compte.' : 'Vos découvertes de démonstration sont conservées dans ce navigateur, sur cet appareil.';
+    el('profile-status').textContent = account ? 'Compte connecté' : 'Mode démo';
+    el('profile-description').hidden = Boolean(account);
+    el('profile-empty').hidden = discoveries.length > 0;
     el('profile-discoveries').textContent = discoveries.length;
     el('profile-species').textContent = new Set(discoveries.map(row => String(row.plant.scientific_name || row.plantId || row.plant.id || row.plant.common_name).trim().toLowerCase())).size;
     el('profile-places').textContent = mapPoints().length;
@@ -63,9 +82,12 @@
   }
   function clearAccountSession() {
     scanToken++; mode = null; user = null; discoveries = []; selectedDiscovery = null;
-    updateAccountButtons(); el('auth-close').hidden = true;
-    renderInventory(); if (map) renderMap();
-    setAuthTab('login'); openDialog(authDialog);
+    if (recoveringPassword) clearPasswordRecovery();
+    if (activeDialog) closeDialog(activeDialog, true);
+    updateAccountButtons();
+    renderInventory();
+    if (map) renderMap();
+    showView('scanner');
   }
   async function signOutFromProfile() {
     if (signingOut || mode !== 'account' || !db || !user) return;
@@ -79,38 +101,62 @@
     finally { signingOut = false; el('profile-signout').disabled = false; }
   }
 
-  // Le flux vidéo reste ouvert pendant l'analyse ET pendant la rencontre.
-  async function startCamera(silent = false) {
-    if (cameraStream) return;
-    const token = scanToken;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      if (!silent) scanError('Caméra en direct indisponible ici. Utilisez une photo ou ouvrez le site en HTTPS.');
+  function setCameraPending(pending) {
+    const button = el('take-photo');
+    button.disabled = pending;
+    button.querySelector('span').textContent = pending ? 'Ouverture de la caméra…' : 'Ouvrir la caméra';
+  }
+  async function startCamera() {
+    if (cameraStream || el('take-photo').disabled || scanInProgress || photoPreparationInProgress) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      scanError('La vidéo en direct est indisponible. Utilisez l’appareil photo ou importez une image.', { nativeCamera: true });
       return;
     }
-    el('take-photo').disabled = true;
+    const token = scanToken;
+    let live = null;
+    setCameraPending(true);
     try {
-      const live = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-      if (token !== scanToken || scanDialog.hidden) { live.getTracks().forEach(track => track.stop()); return; }
+      live = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      if (token !== scanToken || scanDialog.hidden) return;
       cameraStream = live;
       const video = el('scanner-video');
       video.srcObject = live;
       await video.play();
-      el('scanner-live').hidden = false;
-      el('take-photo').hidden = true;
-      el('scan-error').textContent = ''; el('scan-error-card').hidden = true;
-    } catch (_) {
-      if (cameraStream) stopCamera();
-      if (!silent && token === scanToken && !photo && !scanDialog.hidden) scanError('Caméra refusée ou indisponible. Importez une photo, ou utilisez la caméra native.');
-      el('take-photo').querySelector('strong').textContent = 'Caméra native';
-    } finally { el('take-photo').disabled = false; }
+      if (token !== scanToken || scanDialog.hidden || cameraStream !== live) return;
+      photo = null;
+      el('preview-area').hidden = true;
+      el('photo-preview').removeAttribute('src');
+      setLiveScanner(true);
+      clearScanError();
+      el('identify-live').focus({ preventScroll: true });
+    } catch (error) {
+      if (token !== scanToken || scanDialog.hidden) return;
+      if (live && cameraStream === live) stopCamera();
+      const message = error.name === 'NotAllowedError'
+        ? 'Autorisez la caméra dans votre navigateur, ou importez une photo.'
+        : 'La caméra est indisponible. Utilisez l’appareil photo ou importez une image.';
+      scanError(message, { nativeCamera: true });
+    } finally {
+      if (live && cameraStream !== live) live.getTracks().forEach(track => track.stop());
+      if (token === scanToken && !scanDialog.hidden) setCameraPending(false);
+    }
   }
   function stopCamera() {
     if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
     cameraStream = null;
     el('scanner-video').srcObject = null;
     el('encounter-video').srcObject = null;
-    el('scanner-live').hidden = true;
-    el('take-photo').hidden = false;
+    setLiveScanner(false);
+    setCameraPending(false);
+  }
+
+  function setLiveScanner(live) {
+    captureDialog.classList.toggle('is-camera-live', live);
+    captureDialog.setAttribute('aria-modal', String(live));
+    el('scanner-live').hidden = !live;
+    el('take-photo').hidden = live;
+    el('identify-live').hidden = !live;
+    el('stop-camera').hidden = !live;
   }
   function captureLivePhoto() {
     const video = el('encounter-video').srcObject ? el('encounter-video') : el('scanner-video');
@@ -179,7 +225,7 @@
   function showView(name) {
     Object.entries(views).forEach(([key, view]) => { view.hidden = key !== name; });
     document.body.classList.toggle('is-home', name === 'scanner');
-    document.querySelectorAll('.bottom-nav button, .desktop-nav button, .home-navigation [data-view]').forEach(button => {
+    document.querySelectorAll('.bottom-nav button, .home-navigation [data-view]').forEach(button => {
       const active = button.dataset.view === name;
       button.classList.toggle('is-active', active);
       if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
@@ -198,12 +244,13 @@
     activeDialog = dialog; dialog.hidden = false; document.body.style.overflow = 'hidden';
     document.body.classList.toggle('is-immersive', dialog === scanDialog || dialog === resultDialog);
     document.body.classList.toggle('is-scanning', dialog === scanDialog);
-    const first = dialog.querySelector('button'); if (first) first.focus();
+    const first = dialog === authDialog ? el('auth-title') : dialog.querySelector('button');
+    if (first) first.focus();
   }
-  function closeDialog(dialog) {
-    if (dialog === el('discovery-dialog') && deletingDiscovery) return;
-    if (dialog === authDialog && !mode) return;
-    if (dialog === resultDialog && saveInProgress) return;
+  function closeDialog(dialog, force = false) {
+    if (!force && ((dialog === el('discovery-dialog') && deletingDiscovery) ||
+      (dialog === authDialog && (recoveringPassword || authPending)) ||
+      (dialog === resultDialog && saveInProgress))) return;
     if (dialog === scanDialog) { scanToken++; stopCamera(); }
     if (dialog === resultDialog) {
       conversationRun++; conversationBusy = false;
@@ -217,6 +264,16 @@
     document.body.style.overflow = '';
     document.body.classList.remove('is-immersive');
     document.body.classList.remove('is-scanning');
+    if (dialog === scanDialog) {
+      if (scannerReturnFocus?.getClientRects().length) scannerReturnFocus.focus();
+      scannerReturnFocus = null;
+    }
+    if (dialog === authDialog) {
+      afterAuth = null;
+      resetAuthPasswords();
+      if (authReturnFocus?.isConnected) authReturnFocus.focus();
+      authReturnFocus = null;
+    }
     if (dialog === el('profile-dialog')) {
       if (profileReturnFocus && profileReturnFocus.isConnected) profileReturnFocus.focus();
       profileReturnFocus = null;
@@ -229,16 +286,18 @@
     }
   }
   function openScanner() {
-    if (!mode) { if (activeDialog && activeDialog !== authDialog) closeDialog(activeDialog); openDialog(authDialog); return; }
+    if (!mode) { requestAuth(openScanner); return; }
+    if (activeDialog === scanDialog) return;
     scanToken++;
     if (activeDialog) closeDialog(activeDialog);
+    scannerReturnFocus = document.activeElement;
     showView('scanner'); photo = null;
     el('photo-preview').removeAttribute('src'); el('preview-area').hidden = true;
-    el('scan-progress').hidden = true; el('retry-button').hidden = true; el('scan-error').textContent = ''; el('scan-error-card').hidden = true;
+    el('scan-progress').hidden = true;
+    clearScanError();
     el('demo-choice').hidden = mode !== 'demo'; el('demo-plant').value = '';
     el('camera-input').value = ''; el('gallery-input').value = '';
     openDialog(scanDialog);
-    startCamera();
   }
   function localPlant(id) {
     const p = window.PLANTES[id];
@@ -262,23 +321,29 @@
   }
   function enterDemo() {
     scanToken++; mode = 'demo'; user = null; discoveries = loadDemo();
-    el('auth-close').hidden = false;
     updateAccountButtons();
-    el('mode-description').textContent = 'Mode démo : reconnaissance simulée et photos conservées sur cet appareil.';
     el('inventory-subtitle').textContent = 'Mode démo · découvertes enregistrées sur cet appareil.';
-    closeDialog(authDialog); renderInventory();
+    renderInventory();
+    finishAuth();
   }
   async function enterAccount(session) {
     if (recoveringPassword) return;
     if (!session || !session.user) return;
-    const changed = mode !== 'account' || !user || user.id !== session.user.id;
+    const uid = session.user.id;
+    const changed = mode !== 'account' || user?.id !== uid;
     mode = 'account'; user = session.user;
-    el('auth-close').hidden = true;
     updateAccountButtons();
-    el('mode-description').textContent = 'Votre herbier et vos photos sont privés et liés à votre compte.';
     el('inventory-subtitle').textContent = 'Vos découvertes personnelles, enregistrées dans votre compte.';
-    if (activeDialog === authDialog) closeDialog(authDialog);
-    if (changed) { discoveries = []; renderInventory(); await checkServices(); await loadAccountDiscoveries(user.id); }
+    if (changed) {
+      discoveries = [];
+      renderInventory();
+      if (!views.carte.hidden) renderMap();
+    }
+    finishAuth();
+    if (changed) {
+      await checkServices();
+      if (mode === 'account' && user?.id === uid) await loadAccountDiscoveries(uid);
+    }
   }
   async function checkServices() {
     voiceReady = false;
@@ -351,9 +416,11 @@
   async function handlePhoto(event) {
     const file = event.target.files && event.target.files[0]; if (!file) return;
     if (scanInProgress || photoPreparationInProgress) return;
+    event.target.value = '';
     photoPreparationInProgress = true; photo = null;
     const token = ++scanToken;
-    el('scan-error').textContent = ''; el('scan-error-card').hidden = true; el('retry-button').hidden = true;
+    stopCamera();
+    clearScanError();
     try {
       const preparation = preparePhoto(file); // L'aperçu est posé avant le travail asynchrone.
       scanStatus('Préparation de la photo…');
@@ -362,18 +429,33 @@
       photo = ready; el('photo-preview').src = ready.dataUrl;
       photoPreparationInProgress = false;
       await analyzePhoto(token);
-    } catch (error) { if (token === scanToken) scanError(error.message); }
-    finally { photoPreparationInProgress = false; }
+    } catch (error) {
+      if (token === scanToken) {
+        el('preview-area').hidden = true;
+        el('photo-preview').removeAttribute('src');
+        scanError(error.message);
+      }
+    } finally { photoPreparationInProgress = false; }
   }
-  function scanError(message) {
-    el('scan-progress').hidden = true; el('scan-error').textContent = message;
+  function clearScanError() {
+    el('scan-error').textContent = '';
+    el('scan-error-card').hidden = true;
+    el('retry-button').hidden = true;
+    el('native-photo').hidden = true;
+  }
+  function scanError(message, { nativeCamera = false } = {}) {
+    el('scan-progress').hidden = true;
+    el('scan-error').textContent = message;
     el('scan-error-card').hidden = false;
-    el('retry-button').hidden = !cameraStream && !photo;
+    el('native-photo').hidden = !nativeCamera;
+    const retry = el('retry-button');
+    retry.hidden = nativeCamera || (!cameraStream && !photo);
+    retry.textContent = cameraStream ? 'Reprendre la photo' : 'Relancer l’analyse';
   }
   function scanStatus(message) {
+    clearScanError();
     el('scan-status').textContent = message;
     el('scan-progress').hidden = false;
-    el('scan-error-card').hidden = true;
   }
   function getPosition() {
     return new Promise(resolve => {
@@ -433,7 +515,6 @@
     scanInProgress = true;
     token = token || ++scanToken;
     const originalMode = mode, uid = user && user.id;
-    el('retry-button').hidden = true; el('scan-error').textContent = ''; el('scan-error-card').hidden = true;
     try {
       scanStatus('Analyse de la plante…');
       const found = await identifierPlante(photo.blob);
@@ -442,13 +523,11 @@
         recognized: found.recognized, bestMatch: found.bestMatch || null });
       if (found.recognized === false || !Array.isArray(found.results) || !found.results.length) {
         console.info('[Pl@ntNet] Rejet : aucune plante détectée');
-        throw new Error('L’API de reconnaissance n’a renvoyé aucun résultat exploitable. Le Worker en ligne masque encore la cause exacte ; la photo seule ne permet pas de conclure.');
+        throw new Error('La reconnaissance n’a renvoyé aucun résultat. Réessayez ou choisissez une autre photo.');
       }
       if (mode === 'demo') {
-        scanStatus('Recherche de votre position…');
+        if (photo.source !== 'upload') scanStatus('Recherche de votre position…');
         const position = photo.source === 'upload' ? null : await getPosition();
-        if (token !== scanToken) return;
-        if (photo.source === 'upload' && !cameraStream) await startCamera(true);
         if (token !== scanToken) return;
         const row = { id: crypto.randomUUID(), plantId: found.plantId, plant: localPlant(found.plantId),
           photoUrl: photo.dataUrl, date: new Date().toISOString(), position, score: null, demo: true };
@@ -470,10 +549,8 @@
       console.info('[Catalogue corse] Correspondance', { scientificName, found: Boolean(match.data), name: match.data && match.data.common_name });
       if (!match.data) throw new Error('Pl@ntNet suggère « ' + scientificName + ' » (' + Math.round(score * 100) + ' %), mais cette espèce est absente de votre base. Aucune identification n’a été enregistrée.');
       if (score < 0.30) throw new Error('Pl@ntNet suggère « ' + scientificName + ' », présent dans votre base, mais avec seulement ' + Math.round(score * 100) + ' % de confiance. Une autre photo est nécessaire pour éviter une fausse identification.');
-      scanStatus('Recherche de votre position…');
+      if (photo.source !== 'upload') scanStatus('Recherche de votre position…');
       const position = photo.source === 'upload' ? null : await getPosition();
-      if (token !== scanToken || mode !== 'account' || !user || user.id !== uid) return;
-      if (photo.source === 'upload' && !cameraStream) await startCamera(true);
       if (token !== scanToken || mode !== 'account' || !user || user.id !== uid) return;
       const row = { id: crypto.randomUUID(), plant: match.data, photoUrl: photo.dataUrl,
         date: new Date().toISOString(), position, score, pending: true };
@@ -523,6 +600,7 @@
             confidence: row.score, photo_path: path }).select('id,discovered_at').single();
           if (saved.error) throw new Error('Enregistrement échoué : ' + saved.error.message);
           inserted = true;
+          if (mode !== 'account' || user?.id !== uid) return;
           discoveries.unshift({ ...row, id: saved.data.id, date: saved.data.discovered_at,
             photoUrl: signed.data.signedUrl, photoPath: path, signedAt: Date.now(), pending: false });
         } catch (error) { if (!inserted) await storage.remove([path]); throw error; }
@@ -978,89 +1056,252 @@
     });
     fitDiscoveriesOnMap();
   }
-  function setAuthTab(tab, clearMessage = true) {
+  const authViews = {
+    login: ['Le maquis, à vous.', 'Connectez-vous pour retrouver votre herbier sur tous vos appareils.', 'Se connecter', 'log-in'],
+    signup: ['Créer votre herbier', 'Créez un compte pour retrouver vos découvertes sur tous vos appareils.', 'Créer mon compte', 'user-plus'],
+    'reset-request': ['Mot de passe oublié', 'Indiquez votre adresse e-mail pour recevoir un lien de réinitialisation.', 'Envoyer le lien', 'mail'],
+    'reset-password': ['Nouveau mot de passe', 'Choisissez et confirmez votre nouveau mot de passe.', 'Enregistrer le mot de passe', 'key-round']
+  };
+  const authErrors = {
+    invalid_credentials: 'Adresse e-mail ou mot de passe incorrect. Vérifiez vos identifiants ou réinitialisez votre mot de passe.',
+    email_exists: 'Un compte existe déjà avec cette adresse e-mail.',
+    user_already_exists: 'Un compte existe déjà avec cette adresse e-mail.',
+    email_not_confirmed: 'Confirmez votre adresse e-mail avec le lien reçu lors de l’inscription, puis réessayez.',
+    email_address_invalid: 'Cette adresse e-mail ne peut pas être utilisée. Vérifiez-la ou essayez une autre adresse.',
+    email_address_not_authorized: 'L’envoi d’e-mails à cette adresse est indisponible. Réessayez plus tard.',
+    weak_password: 'Ce mot de passe est trop faible. Choisissez-en un plus long avec différents types de caractères.',
+    same_password: 'Choisissez un mot de passe différent de votre ancien mot de passe.',
+    signup_disabled: 'Les inscriptions sont momentanément indisponibles.',
+    email_provider_disabled: 'Les inscriptions par e-mail sont momentanément indisponibles.',
+    otp_expired: 'Ce lien a expiré. Demandez un nouveau lien de réinitialisation.',
+    session_expired: 'Votre session a expiré. Demandez un nouveau lien de réinitialisation.',
+    session_not_found: 'Votre session a expiré. Demandez un nouveau lien de réinitialisation.',
+    over_email_send_rate_limit: 'Trop d’e-mails ont été demandés. Attendez quelques minutes avant de réessayer.',
+    over_request_rate_limit: 'Trop de tentatives. Attendez quelques minutes avant de réessayer.'
+  };
+  const authInputs = ['auth-email', 'auth-password', 'auth-password-confirm'];
+  const expiredRecovery = 'Ce lien de réinitialisation est expiré ou invalide. Demandez un nouveau lien.';
+
+  function setAuthMessage(message = '', { success = false, field, showLogin = false } = {}) {
+    const feedback = el('auth-message');
+    feedback.classList.toggle('is-success', success);
+    feedback.textContent = message;
+    el('auth-message-action').hidden = !showLogin;
+    authInputs.forEach(id => {
+      const input = el(id);
+      if (id === field) {
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-errormessage', 'auth-message');
+      } else {
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-errormessage');
+      }
+    });
+    if (field) el(field).focus();
+  }
+
+  function showAuthError(error, tab) {
+    const { code, name, status, reasons } = error || {};
+    if (code === 'user_already_exists' || code === 'email_exists') {
+      setAuthMessage(authErrors[code], { showLogin: true });
+    } else if (code === 'weak_password' && reasons?.includes('pwned')) {
+      setAuthMessage('Ce mot de passe a été retrouvé dans une fuite de données. Choisissez-en un autre.', { field: 'auth-password' });
+    } else if (code === 'weak_password' || code === 'same_password') {
+      setAuthMessage(authErrors[code], { field: 'auth-password' });
+    } else if (code === 'email_address_invalid') {
+      setAuthMessage(authErrors[code], { field: 'auth-email' });
+    } else if (tab === 'reset-password' && (name === 'AuthSessionMissingError' || ['otp_expired', 'session_expired', 'session_not_found'].includes(code))) {
+      clearPasswordRecovery();
+      setAuthTab('reset-request');
+      setAuthMessage(expiredRecovery);
+      el('auth-title').focus();
+    } else if (code && Object.hasOwn(authErrors, code)) {
+      setAuthMessage(authErrors[code]);
+    } else if (status === 429) {
+      setAuthMessage(authErrors.over_request_rate_limit);
+    } else if (status >= 500) {
+      setAuthMessage('Le service de connexion est momentanément indisponible. Réessayez dans quelques instants.');
+    } else if (name === 'AuthRetryableFetchError' || code === 'request_timeout' || !navigator.onLine) {
+      setAuthMessage('Impossible de joindre le service. Vérifiez votre connexion Internet, puis réessayez.');
+    } else {
+      setAuthMessage('Cette action n’a pas abouti. Réessayez dans quelques instants.');
+    }
+  }
+
+  function setPasswordVisible(button, visible) {
+    const input = el(button.getAttribute('aria-controls'));
+    input.type = visible ? 'text' : 'password';
+    const label = visible ? 'Masquer' : 'Afficher';
+    const target = input.id === 'auth-password' ? 'le mot de passe' : 'la confirmation du mot de passe';
+    button.setAttribute('aria-label', label + ' ' + target);
+    setButtonContent(button, label, visible ? 'eye-off' : 'eye');
+  }
+
+  function resetAuthPasswords() {
+    el('auth-password').value = '';
+    el('auth-password-confirm').value = '';
+    authDialog.querySelectorAll('[data-password-toggle]').forEach(button => setPasswordVisible(button, false));
+  }
+  function setAuthTab(tab) {
+    if (tab !== authTab) resetAuthPasswords();
     authTab = tab;
     const requestReset = tab === 'reset-request', newPassword = tab === 'reset-password';
-    document.querySelector('.auth-tabs').hidden = requestReset || newPassword;
+    const minimum = newPassword ? 8 : tab === 'signup' ? 6 : 0;
+    authDialog.querySelector('.auth-tabs').hidden = requestReset || newPassword || !db;
+    el('auth-form').hidden = !db;
+    el('auth-close').hidden = newPassword;
     el('auth-email-field').hidden = newPassword; el('auth-email').required = !newPassword;
     el('auth-password-field').hidden = requestReset; el('auth-password').required = !requestReset;
     el('auth-confirm-field').hidden = !newPassword; el('auth-password-confirm').required = newPassword;
-    el('auth-password').minLength = newPassword ? 8 : 6;
+    el('auth-password').minLength = minimum;
+    el('auth-password').autocomplete = tab === 'login' ? 'current-password' : 'new-password';
+    el('auth-password-hint').hidden = !minimum;
+    el('auth-password-hint').textContent = minimum ? 'Au moins ' + minimum + ' caractères.' : '';
+    if (minimum) el('auth-password').setAttribute('aria-describedby', 'auth-password-hint');
+    else el('auth-password').removeAttribute('aria-describedby');
     el('forgot-password').hidden = tab !== 'login' || !db;
     el('back-to-login').hidden = !requestReset;
-    el('demo-button').hidden = newPassword;
-    el('tab-login').classList.toggle('is-selected', tab === 'login');
-    el('tab-signup').classList.toggle('is-selected', tab === 'signup');
-    el('auth-title').innerHTML = requestReset ? 'Retrouver votre <em>herbier.</em>' : newPassword ? 'Un nouveau <em>mot de passe.</em>' : tab === 'login' ? 'Le maquis, <em>à vous.</em>' : 'Créer votre <em>herbier.</em>';
-    const labels = { login: ['Se connecter', 'log-in'], signup: ['Créer mon compte', 'user-plus'], 'reset-request': ['Envoyer le lien de récupération', 'mail'], 'reset-password': ['Enregistrer le nouveau mot de passe', 'key-round'] };
-    setButtonContent(el('auth-submit'), ...labels[tab]);
-    el('auth-password').autocomplete = tab === 'login' ? 'current-password' : 'new-password';
-    if (clearMessage) { el('auth-message').textContent = ''; el('auth-message').classList.remove('is-success'); }
+    el('auth-demo').hidden = newPassword;
+    ['login', 'signup'].forEach(key => {
+      const selected = key === tab;
+      el('tab-' + key).classList.toggle('is-selected', selected);
+      el('tab-' + key).setAttribute('aria-pressed', selected);
+    });
+    const [title, intro, label, icon] = authViews[tab];
+    el('auth-title').textContent = title;
+    el('auth-intro').textContent = db ? intro : 'La connexion est momentanément indisponible.';
+    setButtonContent(el('auth-submit'), label, icon);
+    setAuthMessage();
   }
+
   function beginPasswordRecovery(session) {
     recoveringPassword = true;
     if (session && session.user) user = session.user;
-    el('auth-close').hidden = true;
     setAuthTab('reset-password');
-    el('auth-intro').textContent = 'Choisissez un mot de passe d’au moins 8 caractères et confirmez-le.';
-    openDialog(authDialog); el('auth-password').focus();
+    openDialog(authDialog);
   }
+
+  function clearPasswordRecovery() {
+    recoveringPassword = false;
+    const cleanUrl = new URL(location.href);
+    cleanUrl.searchParams.delete('flow');
+    cleanUrl.hash = '';
+    history.replaceState(null, '', cleanUrl.href);
+  }
+
+  function setAuthBusy(busy) {
+    authPending = busy;
+    const form = el('auth-form'), button = el('auth-submit');
+    form.setAttribute('aria-busy', String(busy));
+    authInputs.forEach(id => { el(id).readOnly = busy; });
+    if (busy && document.activeElement === button) el('auth-title').focus({ preventScroll: true });
+    authDialog.querySelectorAll('button').forEach(control => { control.disabled = busy; });
+    if (busy) {
+      setButtonContent(button, 'Un instant…', 'loader-circle');
+      button.querySelector('svg, i').classList.add('icon-spin');
+    } else {
+      const [, , label, icon] = authViews[authTab];
+      setButtonContent(button, label, icon);
+    }
+  }
+
   async function submitAuth(event) {
     event.preventDefault();
-    if (!db) { el('auth-message').textContent = 'Supabase non configuré. Utilisez le mode démo.'; return; }
-    const button = el('auth-submit'); button.disabled = true; setButtonContent(button, 'Un instant…', 'loader-circle');
-    button.querySelector('svg, i').classList.add('icon-spin');
+    if (!db || authPending) return;
+    const tab = authTab;
+    const emailInput = el('auth-email'), passwordInput = el('auth-password');
+    const email = emailInput.value.trim(), password = passwordInput.value;
+    setAuthMessage();
+    if (tab !== 'reset-password' && (!email || emailInput.validity.typeMismatch)) {
+      setAuthMessage(email ? 'Saisissez une adresse e-mail valide.' : 'Saisissez votre adresse e-mail.', { field: 'auth-email' });
+      return;
+    }
+    if (tab !== 'reset-request' && !password) {
+      setAuthMessage('Saisissez votre mot de passe.', { field: 'auth-password' });
+      return;
+    }
+    if (tab !== 'reset-request' && password.length < passwordInput.minLength) {
+      setAuthMessage('Le mot de passe doit contenir au moins ' + passwordInput.minLength + ' caractères.', { field: 'auth-password' });
+      return;
+    }
+    if (tab === 'reset-password' && password !== el('auth-password-confirm').value) {
+      setAuthMessage('Les deux mots de passe doivent être identiques.', { field: 'auth-password-confirm' });
+      return;
+    }
+
+    setAuthBusy(true);
     try {
-      const credentials = { email: el('auth-email').value.trim(), password: el('auth-password').value };
-      if (authTab === 'reset-request') {
-        const redirect = new URL(location.origin + location.pathname); redirect.searchParams.set('flow', 'recovery');
-        const result = await db.auth.resetPasswordForEmail(credentials.email, { redirectTo: redirect.href });
+      if (tab === 'reset-request') {
+        const redirect = new URL(location.origin + location.pathname);
+        redirect.searchParams.set('flow', 'recovery');
+        const result = await db.auth.resetPasswordForEmail(email, { redirectTo: redirect.href });
         if (result.error) throw result.error;
-        el('auth-message').classList.add('is-success');
-        el('auth-message').textContent = 'Si un compte correspond à cette adresse, un lien de récupération vous sera envoyé. Consultez aussi les courriers indésirables.';
+        setAuthMessage('Si un compte correspond à cette adresse, vous recevrez un lien de réinitialisation. Vérifiez aussi vos courriers indésirables.', { success: true });
         return;
       }
-      if (authTab === 'reset-password') {
-        if (credentials.password !== el('auth-password-confirm').value) throw new Error('Les deux mots de passe doivent être identiques.');
-        const session = await db.auth.getSession();
-        if (session.error || !session.data.session) throw new Error('Lien expiré ou invalide. Demandez un nouveau lien de récupération.');
-        const result = await db.auth.updateUser({ password: credentials.password });
+      if (tab === 'reset-password') {
+        const { data, error } = await db.auth.getSession();
+        if (error && error.name !== 'AuthSessionMissingError') throw error;
+        if (!data?.session) {
+          clearPasswordRecovery();
+          setAuthTab('reset-request');
+          setAuthMessage(expiredRecovery);
+          el('auth-title').focus();
+          return;
+        }
+        const result = await db.auth.updateUser({ password });
         if (result.error) throw result.error;
-        recoveringPassword = false;
-        const cleanUrl = new URL(location.href); cleanUrl.searchParams.delete('flow'); cleanUrl.hash = '';
-        history.replaceState(null, '', cleanUrl.href);
-        el('auth-password').value = ''; el('auth-password-confirm').value = '';
-        setAuthTab('login'); el('auth-message').classList.add('is-success'); el('auth-message').textContent = 'Votre mot de passe a été modifié.';
-        el('auth-intro').textContent = 'Votre mot de passe a été modifié. Vous pouvez reprendre votre herbier.';
-        await enterAccount(session.data.session);
+        clearPasswordRecovery();
+        setAuthTab('login');
+        await enterAccount(data.session);
         return;
       }
-      const result = authTab === 'login' ? await db.auth.signInWithPassword(credentials) : await db.auth.signUp({
+      const credentials = { email, password };
+      const result = tab === 'login' ? await db.auth.signInWithPassword(credentials) : await db.auth.signUp({
         ...credentials, options: { emailRedirectTo: window.location.origin + window.location.pathname }
       });
       if (result.error) throw result.error;
-      if (result.data.session) await enterAccount(result.data.session);
-      else el('auth-message').textContent = 'Compte créé. Vérifiez votre e-mail, puis connectez-vous.';
-    } catch (error) { el('auth-message').textContent = error.message; }
-    finally { button.disabled = false; setAuthTab(authTab, false); }
+      if (result.data.session) {
+        await enterAccount(result.data.session);
+      } else if (tab === 'signup') {
+        passwordInput.value = '';
+        setAuthMessage('Si cette adresse vient d’être inscrite, vous recevrez un e-mail de confirmation. Vous avez déjà un compte ? Connectez-vous pour retrouver votre herbier.', { success: true, showLogin: true });
+      } else {
+        setAuthMessage('Connexion interrompue. Réessayez.');
+      }
+    } catch (error) {
+      showAuthError(error, tab);
+    } finally {
+      setAuthBusy(false);
+    }
   }
   document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
-    if (button.dataset.view === 'scanner') openScanner();
-    else { if (activeDialog && activeDialog !== authDialog) closeDialog(activeDialog); showView(button.dataset.view); }
+    const view = button.dataset.view;
+    if (view === 'scanner') openScanner();
+    else if (!mode) requestAuth(() => showView(view));
+    else {
+      if (activeDialog) closeDialog(activeDialog);
+      showView(view);
+    }
   }));
-  document.querySelectorAll('.brand, [data-home]').forEach(brand => brand.addEventListener('click', event => { event.preventDefault(); if (activeDialog && activeDialog !== authDialog) closeDialog(activeDialog); showView('scanner'); }));
-  document.querySelectorAll('[data-intro]').forEach(link => link.addEventListener('click', event => {
-    event.preventDefault(); showView('scanner');
-    el('home-intro').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-  }));
+  document.querySelectorAll('[data-home]').forEach(brand => brand.addEventListener('click', event => { event.preventDefault(); if (activeDialog && activeDialog !== authDialog) closeDialog(activeDialog); showView('scanner'); }));
   document.querySelectorAll('[data-guided]').forEach(button => button.addEventListener('click', openGuidedSearch));
   el('start-guided').addEventListener('click', startGuidedSearch);
   el('guided-scan').addEventListener('click', openScanner);
-  el('take-photo').addEventListener('click', async () => {
-    await startCamera();
-    if (!cameraStream) el('camera-input').click();
+  el('take-photo').addEventListener('click', startCamera);
+  el('stop-camera').addEventListener('click', () => {
+    if (scanInProgress || photoPreparationInProgress) return;
+    stopCamera();
+    photo = null;
+    el('preview-area').hidden = true;
+    el('photo-preview').removeAttribute('src');
+    clearScanError();
+    el('take-photo').focus();
   });
-  el('import-photo').addEventListener('click', () => el('gallery-input').click());
+  el('native-photo').addEventListener('click', () => el('camera-input').click());
+  el('import-photo').addEventListener('click', () => {
+    if (!scanInProgress && !photoPreparationInProgress) el('gallery-input').click();
+  });
   el('camera-input').addEventListener('change', handlePhoto);
   el('gallery-input').addEventListener('change', handlePhoto);
   el('location-unknown').addEventListener('click', () => updateImportLocation(null, 'unknown'));
@@ -1079,8 +1320,9 @@
     const button = el('identify-live');
     button.disabled = true;
     try {
-      photo = await captureLivePhoto();
+      const captured = await captureLivePhoto();
       if (token !== scanToken) return;
+      photo = captured;
       el('photo-preview').src = photo.dataUrl;
       el('preview-area').hidden = false;
       photoPreparationInProgress = false;
@@ -1090,8 +1332,13 @@
   }
   el('identify-live').addEventListener('click', captureAndAnalyze);
   el('retry-button').addEventListener('click', () => {
-    if (cameraStream) captureAndAnalyze();
-    else if (photo) analyzePhoto();
+    if (cameraStream) {
+      photo = null;
+      el('preview-area').hidden = true;
+      el('photo-preview').removeAttribute('src');
+      clearScanError();
+      el('identify-live').focus();
+    } else if (photo) analyzePhoto();
   });
   el('save-encounter').addEventListener('click', saveEncounter);
   el('discovery-talk').addEventListener('click', talkToSavedDiscovery);
@@ -1112,41 +1359,56 @@
   el('replay-speech').addEventListener('click', () => playAnswer(el('guide-text').textContent));
   el('microphone-button').addEventListener('click', toggleMicrophone);
   el('conversation-form').addEventListener('submit', async event => { event.preventDefault(); const input = el('written-question'); const question = input.value; input.value = ''; await askQuestion(question); });
-  el('tab-login').addEventListener('click', () => setAuthTab('login'));
-  el('tab-signup').addEventListener('click', () => setAuthTab('signup'));
-  el('forgot-password').addEventListener('click', () => { setAuthTab('reset-request'); el('auth-intro').textContent = 'Recevez un lien sécurisé pour choisir un nouveau mot de passe.'; });
-  el('back-to-login').addEventListener('click', () => setAuthTab('login'));
+  authDialog.querySelectorAll('[data-auth-view]').forEach(button => button.addEventListener('click', () => {
+    setAuthTab(button.dataset.authView);
+    if (!button.closest('.auth-tabs')) el('auth-title').focus();
+  }));
+  authDialog.querySelectorAll('[data-password-toggle]').forEach(button => button.addEventListener('click', () => {
+    setPasswordVisible(button, el(button.getAttribute('aria-controls')).type === 'password');
+  }));
+  el('auth-form').addEventListener('input', () => setAuthMessage());
   el('auth-form').addEventListener('submit', submitAuth);
   el('demo-button').addEventListener('click', enterDemo);
   document.querySelectorAll('[data-account]').forEach(button => button.addEventListener('click', openProfile));
+  [authDialog, el('profile-dialog'), scanDialog].forEach(dialog => dialog.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' || (dialog === scanDialog && el('scanner-live').hidden)) return;
+    const controls = [...dialog.querySelectorAll('button:enabled, input:enabled, select:enabled')]
+      .filter(control => control.getClientRects().length);
+    const first = controls[0], last = controls[controls.length - 1];
+    const edge = event.shiftKey ? first : last;
+    const fromTitle = event.shiftKey && event.target.id === 'auth-title';
+    if (first && event.target !== edge && !fromTitle) return;
+    event.preventDefault();
+    if (first) (event.shiftKey ? last : first).focus();
+  }));
   el('profile-signout').addEventListener('click', signOutFromProfile);
-  el('profile-login').addEventListener('click', () => { closeDialog(el('profile-dialog')); setAuthTab('login'); openDialog(authDialog); });
+  el('profile-login').addEventListener('click', () => requestAuth());
   document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => {
     const dialog = button.closest('.dialog-backdrop'); closeDialog(dialog);
   }));
-  document.querySelectorAll('.dialog-backdrop').forEach(dialog => dialog.addEventListener('click', event => { if (event.target === dialog && dialog !== authDialog) closeDialog(dialog); }));
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && activeDialog && activeDialog !== authDialog) closeDialog(activeDialog); });
+  document.querySelectorAll('.dialog-backdrop').forEach(dialog => dialog.addEventListener('click', event => {
+    if (event.target === dialog) closeDialog(dialog);
+  }));
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !activeDialog) return;
+    if (activeDialog !== authDialog || (!el('auth-close').hidden && !authPending)) closeDialog(activeDialog);
+  });
   async function init() {
     renderInventory();
-    if (!db) {
-      el('forgot-password').hidden = true;
-      el('auth-intro').textContent = 'Supabase et API de reconnaissance non configurés. Vous pouvez essayer le mode démo.';
-      el('auth-form').hidden = true; document.querySelector('.auth-tabs').hidden = true;
-      openDialog(authDialog); return;
-    }
+    if (!db) return;
     db.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') { beginPasswordRecovery(session); }
       else if (event === 'SIGNED_OUT' && mode === 'account') clearAccountSession();
       else if (event === 'SIGNED_IN' && session) setTimeout(() => enterAccount(session), 0);
     });
-    const result = await db.auth.getSession();
+    const { data } = await db.auth.getSession();
     if (recoveringPassword) {
-      if (result.data.session) beginPasswordRecovery(result.data.session);
-      else { recoveringPassword = false; setAuthTab('reset-request'); openDialog(authDialog); el('auth-message').textContent = 'Ce lien de récupération est expiré ou invalide. Demandez un nouveau lien.'; }
+      if (data?.session) beginPasswordRecovery(data.session);
+      else { clearPasswordRecovery(); setAuthTab('reset-request'); openDialog(authDialog); setAuthMessage(expiredRecovery); }
       return;
     }
-    if (initialAuthHash.get('error')) { setAuthTab('reset-request'); openDialog(authDialog); el('auth-message').textContent = 'Lien de récupération refusé ou expiré. Demandez un nouveau lien.'; return; }
-    if (result.data.session) await enterAccount(result.data.session); else openDialog(authDialog);
+    if (initialAuthHash.get('error')) { clearPasswordRecovery(); setAuthTab('reset-request'); openDialog(authDialog); setAuthMessage(expiredRecovery); return; }
+    if (data?.session) await enterAccount(data.session);
   }
   renderIcons();
   init();

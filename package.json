@@ -1,0 +1,10 @@
+{
+  "name": "plantes-corse",
+  "private": true,
+  "scripts": {
+    "dev": "sirv . --dev --host 127.0.0.1 --port 5173"
+  },
+  "devDependencies": {
+    "sirv-cli": "^3.0.1"
+  }
+}

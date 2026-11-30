@@ -86,17 +86,7 @@ h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--
 .discovery-dialog h2,.dialog h2{line-height:1.25}
 .discovery-meta,.discovery-facts{color:var(--forest)}
 .discovery-facts dt{color:var(--terre)}
-.is-immersive .scan-dialog,#scan-dialog,.scanner-live{background:var(--forest)}
-.scan-dialog .scanner-header h2,.scan-dialog .scanner-header .eyebrow,.scanner-hint,.scanner-intro,.scanner-idle{color:var(--cream)}
-.scanner-idle svg{color:var(--yellow);border-color:var(--olive)}
-.scanner-back,.encounter-close{background:var(--forest);color:var(--cream);border-color:var(--sable)}
-.scan-dialog .upload-choice,.scan-dialog .scan-progress,.scan-dialog .scan-error-card,.scan-dialog .preview-area{background:var(--cream);color:var(--forest)}
-.scan-dialog .upload-choice span,.scan-dialog .preview-controls p{color:var(--terre)}
-.scan-dialog:has(.scanner-live:not([hidden])) .upload-choice{background:var(--forest);color:var(--cream)}
-.scan-dialog:has(.scanner-live:not([hidden])) .upload-choice svg{color:var(--cream)}
-.demo-choice{color:var(--cream)}
-.demo-choice select{background:var(--cream);color:var(--forest);border-color:var(--sable)}
-.scanner-shutter{border-color:var(--cream)}.scanner-shutter span{background:var(--cream)}
+.encounter-close{background:var(--forest);color:var(--cream);border-color:var(--sable)}
 .encounter-panel,.encounter-panel .guide-content,.guide-panel{background:var(--cream);color:var(--forest)}
 .encounter-panel .guide-label,.guide-label,.guide-text,.guide-content{color:var(--terre)}
 .question-buttons button{background:var(--cream);color:var(--forest);border-color:var(--sable)}

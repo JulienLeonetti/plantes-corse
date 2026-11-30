@@ -9,7 +9,7 @@
       location.replace(url.href);
     }
   </script>
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#142d13">
   <meta name="description" content="Découvrez les plantes de Corse, gardez vos trouvailles et retrouvez-les sur la carte.">
   <title>Bulabuledda — À la rencontre du maquis corse</title>
@@ -19,26 +19,12 @@
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/home.css">
   <link rel="stylesheet" href="assets/css/journal.css">
+  <link rel="stylesheet" href="assets/css/scanner.css">
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
   </script>
 </head>
-<body class="is-home">
-  <aside class="desktop-sidebar" aria-label="Bulabuledda, espace de navigation">
-    <a class="brand brand-logo" href="#scanner" aria-label="Bulabuledda, accueil">
-      <img src="images/bulabuledda-logo-terre%20(1).png" width="418" height="418" alt="Bulabuledda, la coccinelle du maquis">
-    </a>
-    <p class="sidebar-caption">LE CARNET BOTANIQUE<br>DES PLANTES DE CORSE</p>
-    <nav class="desktop-nav" aria-label="Navigation principale sur ordinateur">
-      <button type="button" data-view="plantes"><i data-lucide="leaf" aria-hidden="true"></i><span>Plantes</span><i class="nav-indicator" data-lucide="arrow-up-right" aria-hidden="true"></i></button>
-      <button type="button" data-view="scanner" class="sidebar-scan is-active" aria-current="page"><i data-lucide="scan-line" aria-hidden="true"></i><span>Scanner</span><i class="nav-indicator" data-lucide="arrow-up-right" aria-hidden="true"></i></button>
-      <button type="button" data-view="carte"><i data-lucide="map" aria-hidden="true"></i><span>Carte</span><i class="nav-indicator" data-lucide="arrow-up-right" aria-hidden="true"></i></button>
-    </nav>
-    <div class="sidebar-footer">
-      <p>La Corse,<br><em>au fil des rencontres.</em></p>
-      <button class="account-button" data-account type="button"><i data-lucide="user-round" aria-hidden="true"></i><span>Mon profil</span></button>
-    </div>
-  </aside>
+<body class="is-home is-guest">
   <div class="app-shell">
     <header class="app-header">
       <button class="home-return" type="button" data-home><i data-lucide="arrow-left" aria-hidden="true"></i><span>Accueil</span></button>
@@ -46,10 +32,9 @@
         <button type="button" data-view="plantes">Mon herbier</button>
         <button type="button" data-view="scanner" class="is-active" aria-current="page"><i data-lucide="scan-line" aria-hidden="true"></i>Scanner</button>
         <button type="button" data-view="carte">La carte</button>
-        <a href="#home-intro" data-intro>L’expérience</a>
-        <button type="button" data-account><i data-lucide="user-round" aria-hidden="true"></i><span>Mon profil</span></button>
+        <button type="button" data-account><i data-lucide="log-in" aria-hidden="true"></i><span>Connexion</span></button>
       </nav>
-      <button class="mobile-profile-link" type="button" data-account aria-label="Mon profil"><i data-lucide="user-round" aria-hidden="true"></i><span>Mon profil</span></button>
+      <button class="mobile-profile-link" type="button" data-account><i data-lucide="log-in" aria-hidden="true"></i><span>Connexion</span></button>
     </header>
 
     <main>
@@ -68,15 +53,6 @@
           </div>
         </div>
 
-        <section id="home-intro" class="home-intro" aria-labelledby="home-intro-title">
-          <div class="home-intro-copy"><p class="eyebrow">À CHAQUE BALADE, UNE RENCONTRE</p><h2 id="home-intro-title">Le nez dehors.<br>Les yeux grands ouverts.</h2><p>Une plante au bord du chemin, un parfum familier, une curiosité. Bulabuledda vous accompagne pour découvrir ce qui pousse tout près de vous.</p><button class="home-guided-link" type="button" data-guided>Explorer avec le berger<i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div>
-          <ol class="home-steps">
-            <li><span class="home-step-number">01</span><div><h3>Arrêtez-vous un instant.</h3><p>Photographiez la plante qui vous intrigue, sur le chemin ou depuis votre galerie.</p></div><i data-lucide="scan-line" aria-hidden="true"></i></li>
-            <li><span class="home-step-number">02</span><div><h3>Laissez le maquis parler.</h3><p>Le berger vous accompagne : caractéristiques, floraison et histoires à écouter.</p></div><i data-lucide="audio-lines" aria-hidden="true"></i></li>
-            <li><span class="home-step-number">03</span><div><h3>Gardez un petit bout de Corse.</h3><p>Votre photo et son lieu rejoignent votre herbier. Un souvenir de plus, à retrouver sur la carte.</p></div><i data-lucide="map-pin" aria-hidden="true"></i></li>
-          </ol>
-        </section>
-        <footer class="home-footer"><span id="mode-description">Connectez-vous pour enregistrer vos découvertes, ou essayez le mode démo.</span><button type="button" data-view="plantes">Ouvrir mon herbier<i data-lucide="arrow-up-right" aria-hidden="true"></i></button></footer>
       </section>
 
       <section id="view-plantes" class="view" hidden aria-labelledby="plantes-title">
@@ -127,23 +103,46 @@
   </nav>
 
   <div id="scan-dialog" class="dialog-backdrop" hidden>
-    <section class="dialog scan-dialog" role="dialog" aria-modal="false" aria-labelledby="scan-dialog-title">
-      <header class="scanner-header"><button class="scanner-back" type="button" data-close aria-label="Retour"><i data-lucide="arrow-left" aria-hidden="true"></i></button><div><p class="eyebrow">NOUVELLE DÉCOUVERTE</p><h2 id="scan-dialog-title">Scanner une plante</h2></div></header>
-      <div class="scanner-idle" aria-hidden="true"><i data-lucide="leaf" aria-hidden="true"></i><span>Le maquis à portée de regard</span></div>
-      <div id="scanner-live" class="scanner-live" hidden>
-        <video id="scanner-video" autoplay muted playsinline aria-label="Vue en direct de la caméra"></video>
-        <div class="scanner-sight" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <p class="scanner-hint">Placez une feuille ou une fleur dans le cadre</p>
-        <button id="identify-live" class="scanner-shutter" type="button" aria-label="Prendre la photo et identifier la plante"><span></span></button>
-      </div>
-      <div class="scanner-bottom"><p class="scanner-intro">Photographiez une plante ou choisissez une image depuis votre appareil.</p>
-        <label id="demo-choice" class="demo-choice" for="demo-plant" hidden>Mode démo · plante simulée<select id="demo-plant"><option value="">Choisir une plante</option><option value="immortelle">Immortelle</option><option value="nepita">Nepita</option><option value="myrte">Myrte</option><option value="arbousier">Arbousier</option></select></label>
-        <div class="upload-actions"><button id="take-photo" class="upload-choice" type="button"><i data-lucide="camera" aria-hidden="true"></i><strong>Activer la caméra</strong><span>Flux vidéo en direct</span></button><button id="import-photo" class="upload-choice" type="button"><i data-lucide="image" aria-hidden="true"></i><strong>Importer une image</strong><span>Ouvrir la galerie</span></button></div>
-      <input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
-      <input id="gallery-input" type="file" accept="image/*" hidden>
-      <div id="preview-area" class="preview-area" hidden><img id="photo-preview" alt="Aperçu de votre photo"><div class="preview-controls"><span class="preview-label">Votre photo</span><p>Cette photo sera conservée sur votre carte de découverte après validation.</p></div></div>
-      <div id="scan-progress" class="scan-progress" role="status" hidden><i data-lucide="loader-circle" class="icon-spin" aria-hidden="true"></i><span id="scan-status">Analyse de la plante…</span></div>
-      <div id="scan-error-card" class="scan-error-card" hidden><p id="scan-error" class="form-message" role="alert"></p><button id="retry-button" class="button button-outline" type="button" hidden>Réessayer</button></div>
+    <section class="dialog capture-dialog" role="dialog" aria-modal="false" aria-labelledby="scan-dialog-title">
+      <button class="capture-back" type="button" data-close><i data-lucide="arrow-left" aria-hidden="true"></i><span>Accueil</span></button>
+      <div class="capture-workspace">
+        <h2 id="scan-dialog-title" class="capture-title">Scanner une plante</h2>
+        <button id="stop-camera" class="capture-camera-back" type="button" aria-label="Revenir au scanner et couper la caméra" hidden><i data-lucide="arrow-left" aria-hidden="true"></i></button>
+        <div class="capture-stage" role="group" aria-label="Aperçu de l’image">
+          <div class="capture-placeholder" aria-hidden="true">
+            <img class="landing-landscape" src="images/corse-paysage.avif" width="2670" height="1780" loading="lazy" decoding="async" alt="">
+          </div>
+          <div id="scanner-live" class="capture-live" hidden>
+            <video id="scanner-video" autoplay muted playsinline aria-label="Vue en direct de la caméra"></video>
+          </div>
+          <div id="preview-area" class="capture-photo" hidden>
+            <img id="photo-preview" alt="Aperçu de votre photo">
+          </div>
+        </div>
+        <div class="capture-camera-guide">
+          <div class="capture-reticle" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <p>Placez la plante dans le cadre.</p>
+        </div>
+        <div class="capture-tools">
+          <p class="capture-tip">Cadrez une feuille ou une fleur nette et bien éclairée.</p>
+          <div class="capture-actions">
+            <button id="take-photo" class="capture-button capture-primary" type="button"><i data-lucide="camera" aria-hidden="true"></i><span>Ouvrir la caméra</span></button>
+            <button id="identify-live" class="capture-button capture-primary" type="button" hidden><i data-lucide="camera" aria-hidden="true"></i><span>Photographier et identifier la plante</span></button>
+            <button id="import-photo" class="capture-button" type="button"><i data-lucide="image" aria-hidden="true"></i><span>Importer une photo</span></button>
+          </div>
+          <label id="demo-choice" class="capture-demo" for="demo-plant" hidden>
+            <span>Plante simulée en mode démo</span>
+            <select id="demo-plant"><option value="">Choisir</option><option value="immortelle">Immortelle</option><option value="nepita">Nepita</option><option value="myrte">Myrte</option><option value="arbousier">Arbousier</option></select>
+          </label>
+          <input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
+          <input id="gallery-input" type="file" accept="image/*" hidden>
+          <div id="scan-progress" class="capture-status" role="status" hidden><i data-lucide="loader-circle" class="icon-spin" aria-hidden="true"></i><span id="scan-status">Analyse de la plante…</span></div>
+          <div id="scan-error-card" class="capture-error" hidden>
+            <p id="scan-error" role="alert"></p>
+            <button id="native-photo" class="capture-link" type="button" hidden>Utiliser l’appareil photo</button>
+            <button id="retry-button" class="capture-link" type="button" hidden>Relancer l’analyse</button>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -224,37 +223,109 @@
 
   <div id="profile-dialog" class="dialog-backdrop" hidden>
     <section class="dialog profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title">
-      <button class="icon-close" type="button" data-close aria-label="Fermer le profil"><i data-lucide="x" aria-hidden="true"></i></button>
-      <span class="profile-avatar" aria-hidden="true"><i data-lucide="user-round" aria-hidden="true"></i></span>
-      <p class="eyebrow">VOTRE PETIT COIN DE NATURE</p><h2 id="profile-title">Mon profil.</h2>
-      <p id="profile-name" class="profile-name"></p><p id="profile-email" class="profile-email"></p>
-      <span id="profile-status" class="profile-status"></span>
-      <p id="profile-description" class="profile-description"></p>
-      <dl class="profile-stats"><div><dt>Découvertes</dt><dd id="profile-discoveries">0</dd></div><div><dt>Espèces</dt><dd id="profile-species">0</dd></div><div><dt>Lieux</dt><dd id="profile-places">0</dd></div></dl>
-      <div class="profile-actions"><button class="button button-primary" type="button" data-view="plantes"><i data-lucide="leaf" aria-hidden="true"></i>Mon herbier</button><button class="button button-outline" type="button" data-view="carte"><i data-lucide="map" aria-hidden="true"></i>Ma carte</button></div>
-      <button id="profile-login" class="profile-session" type="button"><i data-lucide="log-in" aria-hidden="true"></i>Me connecter à mon compte</button>
-      <button id="profile-signout" class="profile-session" type="button" hidden><i data-lucide="log-out" aria-hidden="true"></i>Se déconnecter</button>
-      <p id="profile-message" class="form-message" role="alert"></p>
+      <header class="profile-header">
+        <div class="profile-title-row">
+          <h2 id="profile-title">Mon profil</h2>
+          <button class="icon-close" type="button" data-close aria-label="Fermer le profil"><i data-lucide="x" aria-hidden="true"></i></button>
+        </div>
+        <div class="profile-identity">
+          <span class="profile-avatar" aria-hidden="true"><i data-lucide="user-round"></i></span>
+          <div>
+            <p id="profile-name" class="profile-name"></p>
+            <p id="profile-email" class="profile-email"></p>
+            <p id="profile-status" class="profile-status"></p>
+          </div>
+        </div>
+      </header>
+
+      <section class="profile-body" aria-labelledby="profile-journal-title">
+        <h3 id="profile-journal-title">Mon carnet</h3>
+        <dl class="profile-stats">
+          <div>
+            <dt>Découvertes</dt>
+            <dd><i data-lucide="bookmark" aria-hidden="true"></i><span id="profile-discoveries">0</span></dd>
+          </div>
+          <div>
+            <dt>Espèces</dt>
+            <dd><i data-lucide="leaf" aria-hidden="true"></i><span id="profile-species">0</span></dd>
+          </div>
+          <div>
+            <dt>Lieux</dt>
+            <dd><i data-lucide="map-pin" aria-hidden="true"></i><span id="profile-places">0</span></dd>
+          </div>
+        </dl>
+        <div class="profile-actions">
+          <button class="profile-action profile-action-primary" type="button" data-view="plantes">
+            <span class="profile-action-icon"><i data-lucide="leaf" aria-hidden="true"></i></span>
+            <span>Mon herbier</span><i data-lucide="arrow-right" aria-hidden="true"></i>
+          </button>
+          <button class="profile-action" type="button" data-view="carte">
+            <span class="profile-action-icon"><i data-lucide="map" aria-hidden="true"></i></span>
+            <span>Ma carte</span><i data-lucide="arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div id="profile-empty" class="profile-empty" hidden>
+          <p>Votre herbier est encore vide.</p>
+          <button class="profile-scan" type="button" data-view="scanner"><i data-lucide="scan-line" aria-hidden="true"></i>Scanner une plante</button>
+        </div>
+      </section>
+
+      <footer class="profile-footer">
+        <p id="profile-description" class="profile-description">Les découvertes du mode démo restent dans ce navigateur.</p>
+        <button id="profile-login" class="profile-session" type="button" hidden><i data-lucide="log-in" aria-hidden="true"></i>Se connecter</button>
+        <button id="profile-signout" class="profile-session" type="button" hidden><i data-lucide="log-out" aria-hidden="true"></i>Se déconnecter</button>
+        <p id="profile-message" class="form-message" role="alert"></p>
+      </footer>
     </section>
   </div>
 
   <div id="auth-dialog" class="dialog-backdrop" hidden>
-    <section class="dialog auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <button id="auth-close" class="icon-close" type="button" data-close aria-label="Fermer" hidden><i data-lucide="x" aria-hidden="true"></i></button>
-      <p class="eyebrow">VOTRE HERBIER PERSONNEL</p><h2 id="auth-title">Le maquis, <em>à vous.</em></h2>
-      <p id="auth-intro">Connectez-vous pour garder vos découvertes privées sur tous vos appareils.</p>
-      <div class="auth-tabs"><button id="tab-login" type="button" class="is-selected">Connexion</button><button id="tab-signup" type="button">Inscription</button></div>
-      <form id="auth-form">
-        <div id="auth-email-field" class="form-field"><label for="auth-email">Adresse e-mail</label><input id="auth-email" type="email" autocomplete="email" required placeholder="vous@exemple.fr"></div>
-        <div id="auth-password-field" class="form-field"><label for="auth-password">Mot de passe</label><input id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="Votre mot de passe"></div>
-        <div id="auth-confirm-field" class="form-field" hidden><label for="auth-password-confirm">Confirmer le nouveau mot de passe</label><input id="auth-password-confirm" type="password" autocomplete="new-password" minlength="8"></div>
-        <button id="auth-submit" class="button button-primary" type="submit"><i data-lucide="log-in" aria-hidden="true"></i><span>Se connecter</span></button>
-      </form>
-      <button id="forgot-password" type="button" class="text-link">Mot de passe oubli? ?</button>
-      <button id="back-to-login" type="button" class="text-link" hidden>Retour ? la connexion</button>
-      <p id="auth-message" class="form-message" role="alert"></p>
-      <button id="demo-button" class="demo-button" type="button">Essayer le mode démo sur cet appareil <i data-lucide="arrow-right" aria-hidden="true"></i></button>
-      <p class="auth-note">Le mode démo utilise une reconnaissance simulée et reste séparé de votre compte.</p>
+    <section class="dialog auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-intro">
+      <header class="auth-header">
+        <h2 id="auth-title" tabindex="-1">Le maquis, à vous.</h2>
+        <p id="auth-intro">Connectez-vous pour retrouver votre herbier sur tous vos appareils.</p>
+        <button id="auth-close" class="icon-close" type="button" data-close aria-label="Fermer"><i data-lucide="x" aria-hidden="true"></i></button>
+      </header>
+      <div class="auth-content">
+        <div class="auth-tabs" role="group" aria-label="Accès à votre compte">
+          <button id="tab-login" type="button" data-auth-view="login" class="is-selected" aria-pressed="true">Connexion</button>
+          <button id="tab-signup" type="button" data-auth-view="signup" aria-pressed="false">Inscription</button>
+        </div>
+        <form id="auth-form" novalidate>
+          <div id="auth-email-field" class="form-field">
+            <label for="auth-email">Adresse e-mail</label>
+            <input id="auth-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="vous@exemple.fr">
+          </div>
+          <div id="auth-password-field" class="form-field">
+            <div class="auth-field-heading">
+              <label for="auth-password">Mot de passe</label>
+              <button id="forgot-password" type="button" class="text-link" data-auth-view="reset-request">Mot de passe oublié ?</button>
+            </div>
+            <div class="auth-password-input">
+              <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
+              <button class="auth-password-toggle" type="button" data-password-toggle aria-controls="auth-password" aria-label="Afficher le mot de passe"><i data-lucide="eye" aria-hidden="true"></i><span>Afficher</span></button>
+            </div>
+            <p id="auth-password-hint" class="auth-hint" hidden></p>
+          </div>
+          <div id="auth-confirm-field" class="form-field" hidden>
+            <label for="auth-password-confirm">Confirmer le mot de passe</label>
+            <div class="auth-password-input">
+              <input id="auth-password-confirm" name="password-confirm" type="password" autocomplete="new-password">
+              <button class="auth-password-toggle" type="button" data-password-toggle aria-controls="auth-password-confirm" aria-label="Afficher la confirmation du mot de passe"><i data-lucide="eye" aria-hidden="true"></i><span>Afficher</span></button>
+            </div>
+          </div>
+          <div class="auth-feedback">
+            <div class="auth-feedback-text" role="status" aria-live="polite" aria-atomic="true"><p id="auth-message"></p></div>
+            <button id="auth-message-action" class="text-link" type="button" data-auth-view="login" hidden>Aller à la connexion</button>
+          </div>
+          <button id="auth-submit" class="button button-primary" type="submit"><i data-lucide="log-in" aria-hidden="true"></i><span>Se connecter</span></button>
+          <button id="back-to-login" type="button" class="text-link" data-auth-view="login" hidden><i data-lucide="arrow-left" aria-hidden="true"></i>Retour à la connexion</button>
+        </form>
+        <div id="auth-demo" class="auth-demo">
+          <button id="demo-button" class="demo-button" type="button" aria-describedby="auth-demo-note">Continuer sans compte<i data-lucide="arrow-right" aria-hidden="true"></i></button>
+          <p id="auth-demo-note" class="auth-note">Reconnaissance simulée et découvertes conservées sur cet appareil.</p>
+        </div>
+      </div>
     </section>
   </div>
 
