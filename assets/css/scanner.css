@@ -139,8 +139,6 @@ body.is-scanning .home-navigation,body.is-scanning .mobile-profile-link{pointer-
 @media(prefers-reduced-motion:reduce){.capture-status .icon-spin{animation:none}}
 
 /* Prise de vue */
-body.is-scanning:has(.is-camera-live) .app-header,
-body.is-scanning:has(.is-camera-live) .bottom-nav{display:none}
 #scan-dialog .capture-dialog.is-camera-live{
   display:grid;place-items:center;height:100vh;height:100dvh;padding:0;overflow:hidden;
   background:#102710;
@@ -195,9 +193,8 @@ body.is-scanning:has(.is-camera-live) .bottom-nav{display:none}
 .capture-reticle::after{
   content:"";position:absolute;inset:50% 3% auto;height:2px;
   background:linear-gradient(90deg,transparent,var(--yellow) 16%,var(--yellow) 84%,transparent);
-  box-shadow:0 0 10px rgb(242 213 65 / 60%);animation:capture-sweep 4s ease-in-out infinite alternate;
+  box-shadow:0 0 10px rgb(242 213 65 / 60%);
 }
-@keyframes capture-sweep{from{top:10%}to{top:90%}}
 .capture-camera-guide p{
   position:relative;z-index:1;margin:0;padding:6px 12px;border-radius:999px;
   background:rgb(20 45 19 / 92%);color:var(--cream);font-size:.8125rem;font-weight:650;text-align:center;
@@ -243,16 +240,30 @@ body.is-scanning:has(.is-camera-live) .bottom-nav{display:none}
   .is-camera-live #import-photo span{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}
 }
 @media(min-width:1024px){
+  #scan-dialog .capture-dialog.is-camera-live{padding-top:88px}
   .is-camera-live .capture-workspace{
-    width:min(calc(100% - 36px),980px);height:min(calc(100% - 36px),780px);
+    width:min(calc(100% - 36px),980px);height:min(calc(100% - 20px),780px);
     padding:17px 22px;border:1px solid rgb(237 224 212 / 24%);border-radius:24px;
   }
 }
+@media(max-width:1023px){
+  .is-camera-live .capture-workspace{padding-bottom:calc(var(--mobile-nav-space) + 8px)}
+}
 @media(max-height:470px){
-  .is-camera-live .capture-workspace{gap:5px}
+  .is-camera-live .capture-workspace{gap:5px;grid-template-rows:minmax(44px,auto) minmax(62px,1fr) auto}
   .is-camera-live .capture-camera-guide{gap:4px}
   .is-camera-live .capture-camera-guide p{padding:4px 9px}
   .is-camera-live #identify-live{width:56px;height:56px}
   .is-camera-live .capture-demo{padding-block:2px}
 }
-@media(prefers-reduced-motion:reduce){.capture-reticle::after{animation:none}}
+@media(min-width:561px) and (max-width:1023px) and (max-height:520px) and (orientation:landscape){
+  .is-camera-live .capture-workspace{
+    grid-template-areas:"title title" "frame actions";
+    grid-template-columns:minmax(0,1fr) minmax(150px,32%);
+    grid-template-rows:minmax(44px,auto) minmax(110px,1fr);
+    padding-bottom:calc(84px + env(safe-area-inset-bottom));
+  }
+  .is-camera-live .capture-tools{align-self:center;justify-self:stretch}
+  .is-camera-live .capture-demo{grid-template-columns:minmax(0,1fr);gap:2px}
+  .is-camera-live .capture-demo span{max-width:none}
+}

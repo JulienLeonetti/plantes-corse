@@ -11,6 +11,13 @@ body.is-home .app-header{position:absolute;inset:0 0 auto;background:transparent
 body.is-home .home-return{visibility:hidden;pointer-events:none}
 .mobile-profile-link{display:none}
 .app-header :focus-visible{outline-color:var(--yellow)}
+body.is-connected .app-header [data-account]::after{
+  content:"";display:block;flex:none;width:8px;height:8px;border-radius:50%;background:#a5e987;
+}
+body.is-connected .profile-status::before{background:#a5e987}
+@media(max-width:1023px){
+  body.is-connected .mobile-profile-link::after{position:absolute;top:3px;right:3px;box-shadow:0 0 0 2px var(--forest)}
+}
 
 /* Herbier : le même vert, la même fleur et des photographies personnelles. */
 #view-plantes,#view-carte{padding-top:8px;min-width:0;color:var(--cream)}

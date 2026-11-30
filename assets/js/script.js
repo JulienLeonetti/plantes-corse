@@ -41,9 +41,14 @@
     renderIcons(button);
   }
   function updateAccountButtons() {
+    const connected = mode === 'account' && Boolean(user);
     document.body.classList.toggle('is-guest', !mode);
+    document.body.classList.toggle('is-connected', connected);
     const [label, icon] = mode ? ['Mon profil', 'user-round'] : ['Connexion', 'log-in'];
-    document.querySelectorAll('[data-account]').forEach(button => setButtonContent(button, label, icon));
+    document.querySelectorAll('[data-account]').forEach(button => {
+      setButtonContent(button, label, icon);
+      button.setAttribute('aria-label', connected ? 'Mon profil, compte connecté' : label);
+    });
   }
   function requestAuth(next = null) {
     if (activeDialog === authDialog) return;
@@ -152,7 +157,6 @@
 
   function setLiveScanner(live) {
     captureDialog.classList.toggle('is-camera-live', live);
-    captureDialog.setAttribute('aria-modal', String(live));
     el('scanner-live').hidden = !live;
     el('take-photo').hidden = live;
     el('identify-live').hidden = !live;
@@ -287,7 +291,7 @@
   }
   function openScanner() {
     if (!mode) { requestAuth(openScanner); return; }
-    if (activeDialog === scanDialog) return;
+    if (activeDialog === scanDialog) { startCamera(); return; }
     scanToken++;
     if (activeDialog) closeDialog(activeDialog);
     scannerReturnFocus = document.activeElement;
@@ -298,6 +302,7 @@
     el('demo-choice').hidden = mode !== 'demo'; el('demo-plant').value = '';
     el('camera-input').value = ''; el('gallery-input').value = '';
     openDialog(scanDialog);
+    startCamera();
   }
   function localPlant(id) {
     const p = window.PLANTES[id];
@@ -1370,8 +1375,8 @@
   el('auth-form').addEventListener('submit', submitAuth);
   el('demo-button').addEventListener('click', enterDemo);
   document.querySelectorAll('[data-account]').forEach(button => button.addEventListener('click', openProfile));
-  [authDialog, el('profile-dialog'), scanDialog].forEach(dialog => dialog.addEventListener('keydown', event => {
-    if (event.key !== 'Tab' || (dialog === scanDialog && el('scanner-live').hidden)) return;
+  [authDialog, el('profile-dialog')].forEach(dialog => dialog.addEventListener('keydown', event => {
+    if (event.key !== 'Tab') return;
     const controls = [...dialog.querySelectorAll('button:enabled, input:enabled, select:enabled')]
       .filter(control => control.getClientRects().length);
     const first = controls[0], last = controls[controls.length - 1];
