@@ -16,7 +16,7 @@ body.is-connected .app-header [data-account]::after{
 }
 body.is-connected .profile-status::before{background:#a5e987}
 @media(max-width:1023px){
-  body.is-connected .mobile-profile-link::after{position:absolute;top:3px;right:3px;box-shadow:0 0 0 2px var(--forest)}
+  body.is-connected .mobile-profile-link::after{position:absolute;bottom:3px;left:3px;box-shadow:0 0 0 2px var(--forest)}
 }
 
 /* Herbier : le même vert, la même fleur et des photographies personnelles. */

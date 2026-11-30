@@ -190,11 +190,6 @@ body.is-scanning .home-navigation,body.is-scanning .mobile-profile-link{pointer-
 .capture-reticle span:nth-child(2){top:-1px;right:-1px;border-left:0;border-bottom:0;border-radius:0 26px 0 0}
 .capture-reticle span:nth-child(3){bottom:-1px;left:-1px;border-right:0;border-top:0;border-radius:0 0 0 26px}
 .capture-reticle span:nth-child(4){bottom:-1px;right:-1px;border-left:0;border-top:0;border-radius:0 0 26px}
-.capture-reticle::after{
-  content:"";position:absolute;inset:50% 3% auto;height:2px;
-  background:linear-gradient(90deg,transparent,var(--yellow) 16%,var(--yellow) 84%,transparent);
-  box-shadow:0 0 10px rgb(242 213 65 / 60%);
-}
 .capture-camera-guide p{
   position:relative;z-index:1;margin:0;padding:6px 12px;border-radius:999px;
   background:rgb(20 45 19 / 92%);color:var(--cream);font-size:.8125rem;font-weight:650;text-align:center;
