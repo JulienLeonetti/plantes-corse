@@ -2,7 +2,11 @@
 * {
   box-sizing: border-box
 }
+html, body {
+  overscroll-behavior: none
+}
 html {
+  overflow-x: clip;
   scroll-behavior: smooth
 }
 body {
