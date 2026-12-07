@@ -1,0 +1,52 @@
+@media(max-width:1023px){
+:root{--mobile-nav-space:calc(116px + env(safe-area-inset-bottom))}
+  .bottom-nav {
+    --nav-active:50%;
+    width: min(430px,calc(100% - 24px));
+    height: 72px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    padding: 0;
+    border: 0;
+    border-radius: 22px;
+    background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+    isolation: isolate;
+    transition: --nav-active .42s cubic-bezier(.22,.8,.25,1)
+  }
+  .bottom-nav::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 22px;
+    background: var(--white);
+    mask: radial-gradient(circle 36px at var(--nav-active) 0,transparent 35px,#000 36px);
+    -webkit-mask:radial-gradient(circle 36px at var(--nav-active) 0,transparent 35px,#000 36px);
+    pointer-events: none
+  }
+  .bottom-nav button{position:relative;min-width:0;min-height:44px;padding:0 4px 11px;justify-content:flex-end;gap:0;border-radius:18px;background:transparent;color:var(--muted);font-size:max(var(--mobile-label-min,0px),11px);font-weight:600;transition:color .25s}
+  .bottom-nav button.is-active{background:transparent;color:var(--olive-dark);font-weight:800}
+  .bottom-nav .nav-icon {
+    position: absolute;
+    top: 2px;
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--olive);
+    background: transparent;
+    transform: translateY(0);
+    transition: transform .42s cubic-bezier(.22,.8,.25,1),background .25s,color .25s,box-shadow .25s
+  }
+  .bottom-nav .nav-icon svg{width:25px;height:25px}
+  .bottom-nav button.is-active .nav-icon{transform:translateY(-29px);background:var(--white);color:var(--olive-dark);box-shadow:0 3px 12px color-mix(in srgb,var(--forest) 9.41%,transparent)}
+  .bottom-nav button:focus-visible{outline-color:var(--sand);outline-offset:5px}
+  body.is-scanning .bottom-nav{z-index:1100}
+  .app-shell{padding-bottom:calc(var(--mobile-nav-space) + 24px)}
+  @media(prefers-reduced-motion:reduce){.bottom-nav,.bottom-nav button,.bottom-nav .nav-icon{transition:none}}
+  .encounter-close,.encounter-ar-button,.encounter-panel .question-buttons button,.location-choices button,.map-tool{min-width:44px;min-height:44px}
+  .conversation-form input{min-height:44px}
+  .encounter-panel .guide-text,.encounter-panel .conversation-history,.encounter-plant .latin-name,#result-summary,#inventory-subtitle,.plant-card-description{font-size:14px}
+}

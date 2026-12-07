@@ -1,7 +1,18 @@
 // Rencontre en réalité augmentée : Three.js est chargé par l'import map de index.html.
-// Aucun paquet à installer. Le modèle est téléchargé seulement après une identification.
+// Le chargement du modèle peut commencer pendant la prise de vue.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+let bergerModel;
+export function preloadBerger() {
+  if (!bergerModel) {
+    bergerModel = new GLTFLoader().loadAsync('images/berger.glb').catch(error => {
+      bergerModel = null;
+      throw error;
+    });
+  }
+  return bergerModel;
+}
 
 export function createEncounter3D({ container, overlay, onStatus }) {
   const scene = new THREE.Scene();
@@ -81,7 +92,7 @@ export function createEncounter3D({ container, overlay, onStatus }) {
 
   function loadModel() {
     if (!loadPromise) {
-      loadPromise = new GLTFLoader().loadAsync('images/berger.glb').then(gltf => {
+      loadPromise = preloadBerger().then(gltf => {
         const model = gltf.scene;
         const bounds = new THREE.Box3().setFromObject(model);
         const center = bounds.getCenter(new THREE.Vector3());
@@ -91,6 +102,9 @@ export function createEncounter3D({ container, overlay, onStatus }) {
         model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
         figure.add(model);
         modelReady = true;
+      }).catch(error => {
+        loadPromise = null;
+        throw error;
       });
     }
     return loadPromise;

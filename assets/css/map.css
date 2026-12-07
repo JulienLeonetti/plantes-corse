@@ -1,0 +1,43 @@
+/* Carte plein écran */
+body.is-map .app-shell>main{width:100%;max-width:none;margin:0;padding:0}
+body.is-map .app-header{position:absolute;inset:0 0 auto;background:transparent;pointer-events:none}
+body.is-map .app-header :is(.home-return,.home-navigation,.mobile-home-menu,.mobile-account-link){pointer-events:auto}
+body.is-map .home-return{background:var(--forest)}
+@media(hover:hover){body.is-map .home-return:hover{background:var(--cream)}}
+#view-carte{position:relative;padding:0}
+#view-carte #map{width:100%;height:100dvh;min-height:0;border:0;border-radius:0;background:var(--ciel)}
+#view-carte .map-message{
+  position:absolute;z-index:450;top:50%;left:50%;transform:translate(-50%,-50%);
+  max-width:calc(100% - 32px);margin:0;padding:10px 14px;border-radius:12px;background:var(--cream);
+  color:var(--forest);text-align:center;
+}
+#view-carte .map-message:empty{display:none}
+@media(max-width:1023px){
+  body.is-map.is-connected .app-header :is(.home-return,.mobile-account-link){display:grid;place-items:center}
+}
+.map-marker-flower::before,.map-marker-flower::after{
+  content:"";position:absolute;
+  background:
+    radial-gradient(ellipse 20% 23% at 51% 24%,var(--petal-color) 97%,transparent 100%),
+    radial-gradient(ellipse 22% 20% at 76% 41%,var(--petal-color) 97%,transparent 100%),
+    radial-gradient(ellipse 20% 23% at 66% 73%,var(--petal-color) 97%,transparent 100%),
+    radial-gradient(ellipse 22% 21% at 34% 74%,var(--petal-color) 97%,transparent 100%),
+    radial-gradient(ellipse 21% 20% at 24% 43%,var(--petal-color) 97%,transparent 100%),
+    radial-gradient(circle closest-side,var(--petal-color) 59%,transparent 61%);
+}
+.map-marker-flower::before{inset:0;--petal-color:var(--cream)}
+.map-marker-flower::after{inset:1.5px;--petal-color:var(--terre)}
+.carto-town-label{width:auto!important;border:0;background:none;font-family:var(--font-display);font-size:15px;font-weight:400;line-height:24px;white-space:nowrap;color:var(--forest)}
+.carto-town-label>span{display:inline-flex;align-items:center;gap:5px;padding:1px 7px 1px 2px;border-radius:9px 12px 8px 13px;background:color-mix(in srgb,var(--cream) 90%,transparent);transform:rotate(var(--label-tilt));transform-origin:left center}
+.carto-town-dot{width:7px;height:7px;flex:none;border:1.5px solid var(--forest);border-radius:45% 55% 48% 52%;background:var(--yellow)}
+.carto-drawing{background:none;border:0;pointer-events:none}
+.carto-drawing svg{display:block;width:100%;height:100%;overflow:visible;stroke:var(--forest);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.carto-drawing>span{display:block;width:100%;height:100%}
+.carto-canopy{fill:var(--olive)}
+.carto-trunk{fill:none;stroke:var(--forest);stroke-width:2.6}
+.carto-mountain-back{fill:var(--olive)}
+.carto-mountain-front{fill:var(--sable)}
+.carto-snow{fill:none;stroke:var(--cream);stroke-width:3}
+.carto-waves svg{stroke:var(--mer);stroke-width:2.5}
+.carto-wave{fill:none}
+.map-plant-popup .popup-title{font-family:var(--font-display);font-weight:400}

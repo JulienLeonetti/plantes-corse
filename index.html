@@ -10,46 +10,65 @@
     }
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#142d13">
+  <meta name="theme-color" content="#162919">
   <meta name="description" content="Découvrez les plantes de Corse, gardez vos trouvailles et retrouvez-les sur la carte.">
   <title>Bulabuledda — À la rencontre du maquis corse</title>
-  <link rel="preload" as="image" href="images/corse-paysage.avif" type="image/avif">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/encounter.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/map-components.css">
+  <link rel="stylesheet" href="assets/css/navigation-mobile.css">
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/home.css">
+  <link rel="stylesheet" href="assets/css/navigation.css">
+  <link rel="stylesheet" href="assets/css/inventory.css">
+  <link rel="stylesheet" href="assets/css/map.css">
+  <link rel="stylesheet" href="assets/css/auth.css">
+  <link rel="stylesheet" href="assets/css/profile.css">
   <link rel="stylesheet" href="assets/css/journal.css">
   <link rel="stylesheet" href="assets/css/scanner.css">
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
   </script>
 </head>
-<body class="is-home is-guest">
+<body class="is-home is-guest is-starting">
   <div class="app-shell">
     <header class="app-header">
-      <button class="home-return" type="button" data-home><i data-lucide="arrow-left" aria-hidden="true"></i><span>Accueil</span></button>
+      <button id="app-home" class="home-return" type="button" data-home aria-label="Accueil"><i data-lucide="house" aria-hidden="true"></i><span>Accueil</span></button>
       <nav id="home-navigation" class="home-navigation" aria-label="Navigation principale sur ordinateur">
         <button type="button" data-view="plantes">Mon herbier</button>
         <button type="button" data-view="scanner" class="is-active" aria-current="page"><i data-lucide="scan-line" aria-hidden="true"></i>Scanner</button>
         <button type="button" data-view="carte">La carte</button>
         <button type="button" data-account><i data-lucide="log-in" aria-hidden="true"></i><span>Connexion</span></button>
       </nav>
-      <button class="mobile-profile-link" type="button" data-account><i data-lucide="log-in" aria-hidden="true"></i><span>Connexion</span></button>
+      <details id="mobile-home-menu" class="mobile-home-menu">
+        <summary aria-label="Menu">
+          <span class="mobile-home-menu-icon" aria-hidden="true"><span></span><span></span></span>
+        </summary>
+        <nav class="mobile-home-menu-panel" aria-label="Menu invité">
+          <button type="button" data-home><i data-lucide="house" aria-hidden="true"></i><span>Accueil</span></button>
+          <button id="mobile-home-account" type="button" data-account><i data-lucide="log-in" aria-hidden="true"></i><span>Se connecter</span></button>
+        </nav>
+      </details>
+      <button class="mobile-account-link" type="button" data-account><i data-lucide="log-in" aria-hidden="true"></i><span>Connexion</span></button>
     </header>
 
     <main>
       <section id="view-scanner" class="view" aria-labelledby="scanner-title">
         <div class="landing-stage">
-          <div class="landing-art">
-            <img class="landing-landscape" src="images/corse-paysage.avif" width="2670" height="1780" fetchpriority="high" decoding="async" alt="Le soleil traverse les pins et éclaire les fleurs du maquis corse.">
+          <div class="landing-mobile-brand">
+            <img src="images/bulabuledda-logo-creme.webp" alt="Bulabuledda" width="768" height="512" loading="lazy" decoding="async">
           </div>
           <div class="landing-copy">
-            <h1 id="scanner-title">La Corse<br>se découvre<br><em>de près.</em></h1>
+            <h1 id="scanner-title">La Corse<br>se découvre<br><em>de près</em></h1>
           </div>
           <div class="landing-story">
             <p class="hero-description">Une photo, la voix d’un berger,<br>et le maquis qui prend vie.</p>
             <p class="landing-story-detail">Au détour d’un sentier, mettez un nom sur les plantes qui vous entourent. Écoutez leurs histoires et composez, au fil des balades, votre propre herbier de Corse.</p>
-            <ul class="landing-details" aria-label="L’esprit de vos découvertes"><li><i data-lucide="leaf" aria-hidden="true"></i>Une plante</li><li><i data-lucide="audio-lines" aria-hidden="true"></i>Une histoire</li><li><i data-lucide="bookmark" aria-hidden="true"></i>Un souvenir</li></ul>
+          </div>
+          <div class="landing-art">
+            <img class="landing-landscape" src="images/corse-paysage.avif" width="2670" height="1780" decoding="async" alt="Le soleil traverse les pins et éclaire les fleurs du maquis corse.">
           </div>
         </div>
 
@@ -58,38 +77,25 @@
       <section id="view-plantes" class="view" hidden aria-labelledby="plantes-title">
         <div class="inventory-heading">
           <img class="inventory-botanical" src="images/immortelle.svg" alt="" aria-hidden="true">
-          <div class="page-intro"><p class="eyebrow">VOTRE CARNET DE NATURE</p><h1 id="plantes-title">Mon <em>herbier.</em></h1><p id="inventory-subtitle">Vos découvertes personnelles.</p></div>
-          <div class="inventory-toolbar"><div class="inventory-totals"><span id="inventory-count">0 observation</span><span id="inventory-species">0 espèce différente</span></div><button class="button button-outline button-small" type="button" data-view="scanner"><i data-lucide="plus" aria-hidden="true"></i>Découvrir</button></div>
+          <div class="page-intro"><p class="eyebrow">VOTRE CARNET DE NATURE</p><h1 id="plantes-title">Mon <em>herbier</em></h1><p id="inventory-subtitle">Vos découvertes personnelles.</p></div>
+          <div class="inventory-toolbar"><div class="inventory-totals"><span id="inventory-count">0 observation</span><span id="inventory-species">0 espèce différente</span></div><button
+            class="button button-outline button-small"
+            type="button"
+            data-view="scanner"><i data-lucide="plus" aria-hidden="true"></i>Découvrir</button></div>
         </div>
         <div id="inventory-list" class="inventory-grid"></div>
         <button class="text-link guided-access" type="button" data-guided><i data-lucide="compass" aria-hidden="true"></i>Explorer le catalogue avec le berger</button>
         <div id="photo-cleanup" class="notice" hidden><p id="photo-cleanup-message" role="status"></p><button id="retry-photo-cleanup" class="button button-outline" type="button">Réessayer la suppression des photos</button></div>
-        <div id="inventory-empty" class="empty-state" hidden><span aria-hidden="true"><i data-lucide="sprout" aria-hidden="true"></i></span><h2>Votre herbier attend sa première plante.</h2><p>Prenez une photo pour commencer votre collection corse.</p><button class="button button-primary" type="button" data-view="scanner">Scanner une plante</button></div>
+        <div
+          id="inventory-empty"
+          class="empty-state" hidden><span aria-hidden="true"><i data-lucide="sprout" aria-hidden="true"></i></span><h2>Votre herbier attend sa première plante.</h2><p>Prenez une photo pour commencer votre collection corse.</p><button
+          class="button button-primary"
+          type="button"
+          data-view="scanner">Scanner une plante</button></div>
       </section>
 
-      <section id="view-carte" class="view" hidden aria-labelledby="carte-title">
-        <div class="page-intro map-intro">
-          <div><h1 id="carte-title">La carte des <em>trouvailles.</em></h1><p>Un petit coin de Corse. Une plante. Un souvenir à retrouver.</p></div>
-          <div class="map-postmark" aria-hidden="true"><i data-lucide="sun" aria-hidden="true"></i><span>Ça pousse<br>en Corse !</span></div>
-        </div>
-        <div class="map-layout">
-          <div class="map-canvas">
-            <div class="map-toolbar"><span class="map-paper-label"><i data-lucide="flower-2" aria-hidden="true"></i> Mon île, au naturel</span><button id="map-fit" type="button" class="map-tool"><i data-lucide="scan" aria-hidden="true"></i>Toute la Corse</button></div>
-            <div id="map" role="region" tabindex="0" aria-label="Carte interactive des découvertes en Corse"></div>
-            <div class="map-rose" aria-hidden="true"><span>N</span><i data-lucide="move-up"></i></div>
-            <div class="map-caption"><span class="map-flower" aria-hidden="true">✿</span> Chaque fleur, une découverte.</div>
-          </div>
-          <aside class="map-side" aria-labelledby="map-side-title">
-            <span class="map-side-kicker">LE CARNET DE BALADE</span>
-            <h2 id="map-side-title">Mes petits<br>coins de nature.</h2>
-            <div class="map-totals"><span class="map-flower" aria-hidden="true">✿</span><strong id="map-count">0 lieu enregistré</strong></div>
-            <p class="map-list-hint">Choisissez une trouvaille pour la situer.</p>
-            <ol id="map-discoveries" class="map-discoveries" aria-label="Découvertes localisées"></ol>
-            <div id="map-empty" class="map-empty"><i data-lucide="sprout" aria-hidden="true"></i><p>La prochaine balade<br>laissera sa petite fleur ici.</p><button class="button button-primary button-small" type="button" data-view="scanner"><i data-lucide="plus" aria-hidden="true"></i>Une nouvelle découverte</button></div>
-            <p id="map-unlocated" class="map-unlocated" hidden></p>
-            <button class="map-herbarium" type="button" data-view="plantes">Retrouver tout mon herbier<i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
-          </aside>
-        </div>
+      <section id="view-carte" class="view" hidden aria-label="Carte des découvertes">
+        <div id="map" role="region" tabindex="0" aria-label="Carte interactive des découvertes en Corse"></div>
         <p id="map-message" class="map-message" role="status"></p>
       </section>
     </main>
@@ -104,10 +110,8 @@
 
   <div id="scan-dialog" class="dialog-backdrop" hidden>
     <section class="dialog capture-dialog" role="dialog" aria-modal="false" aria-labelledby="scan-dialog-title">
-      <button class="capture-back" type="button" data-close><i data-lucide="arrow-left" aria-hidden="true"></i><span>Accueil</span></button>
       <div class="capture-workspace">
         <h2 id="scan-dialog-title" class="capture-title">Scanner une plante</h2>
-        <button id="stop-camera" class="capture-camera-back" type="button" aria-label="Revenir au scanner et couper la caméra" hidden><i data-lucide="arrow-left" aria-hidden="true"></i></button>
         <div class="capture-stage" role="group" aria-label="Aperçu de l’image">
           <div class="capture-placeholder" aria-hidden="true">
             <img class="landing-landscape" src="images/corse-paysage.avif" width="2670" height="1780" loading="lazy" decoding="async" alt="">
@@ -129,6 +133,7 @@
             <button id="take-photo" class="capture-button capture-primary" type="button"><i data-lucide="camera" aria-hidden="true"></i><span>Ouvrir la caméra</span></button>
             <button id="identify-live" class="capture-button capture-primary" type="button" hidden><i data-lucide="camera" aria-hidden="true"></i><span>Photographier et identifier la plante</span></button>
             <button id="import-photo" class="capture-button" type="button"><i data-lucide="image" aria-hidden="true"></i><span>Importer une photo</span></button>
+            <button id="stop-camera" class="capture-camera-stop" type="button" aria-label="Couper la caméra" hidden><i data-lucide="video-off" aria-hidden="true"></i></button>
           </div>
           <label id="demo-choice" class="capture-demo" for="demo-plant" hidden>
             <span>Plante simulée en mode démo</span>
@@ -166,11 +171,44 @@
         <div class="encounter-spacer" aria-hidden="true"></div>
         <button id="encounter-ar" class="encounter-ar-button" type="button" hidden><i data-lucide="box" aria-hidden="true"></i><span>Activer AR</span></button>
         <div class="encounter-panel">
-          <div class="encounter-plant"><img id="result-photo" alt="Photo de la plante identifiée"><div><h2 id="result-title"></h2><p id="result-latin" class="latin-name"></p><p id="result-summary"></p><small id="result-location"></small><time id="result-date" hidden></time></div></div>
-          <fieldset id="import-location" class="import-location" hidden><legend>Lieu de cette photo importée</legend><p id="import-location-status" role="status">Lieu inconnu : la position actuelle n’est pas utilisée automatiquement.</p><div class="location-choices"><button id="location-unknown" type="button" aria-pressed="true">Laisser inconnu</button><button id="location-current" type="button" aria-pressed="false">Utiliser ma position actuelle</button><button id="location-map" type="button" aria-pressed="false">Choisir sur la carte</button></div></fieldset>
+          <div class="encounter-plant"><img
+            id="result-photo"
+            alt="Photo de la plante identifiée"><div><h2 id="result-title"></h2><p id="result-latin" class="latin-name"></p><p id="result-summary"></p><small id="result-location"></small><time id="result-date" hidden></time></div></div>
+          <fieldset
+            id="import-location"
+            class="import-location" hidden><legend>Lieu de cette photo importée</legend><p id="import-location-status" role="status">Lieu inconnu : la position actuelle n’est pas utilisée automatiquement.</p><div class="location-choices"><button
+            id="location-unknown"
+            type="button"
+            aria-pressed="true">Laisser inconnu</button><button
+            id="location-current"
+            type="button"
+            aria-pressed="false">Utiliser ma position actuelle</button><button
+            id="location-map"
+            type="button"
+            aria-pressed="false">Choisir sur la carte</button></div></fieldset>
           <div class="guide-content"><p class="guide-label">LE BERGER VOUS RACONTE</p><p id="guide-text" aria-live="polite"></p><button id="replay-speech" class="replay-button" type="button"><i data-lucide="volume-2" aria-hidden="true"></i>Réécouter</button></div>
-          <div class="question-block"><p>Que voulez-vous savoir ?</p><div id="question-buttons" class="question-buttons"></div><div class="voice-row"><button id="microphone-button" class="mic-button" type="button" aria-label="Poser une question orale"><i data-lucide="mic" aria-hidden="true"></i><span>Poser une question</span></button><span id="voice-status">Voix de démonstration du navigateur</span></div><p id="conversation-question" class="conversation-question" hidden></p><p id="conversation-error" class="form-message" role="alert"></p></div>
-          <form id="conversation-form" class="conversation-form"><label for="written-question">Poser une question au berger</label><div><input id="written-question" type="text" maxlength="500" required placeholder="Et quand fleurit-elle ?"><button id="send-question" class="button button-outline" type="submit"><i data-lucide="send" aria-hidden="true"></i>Envoyer</button></div></form>
+          <div class="question-block"><p>Que voulez-vous savoir ?</p><div
+            id="question-buttons"
+            class="question-buttons"></div><div class="voice-row"><button
+            id="microphone-button"
+            class="mic-button"
+            type="button"
+            aria-label="Poser une question orale"><i data-lucide="mic" aria-hidden="true"></i><span>Poser une question</span></button><span id="voice-status">Voix de démonstration du navigateur</span></div><p
+            id="conversation-question"
+            class="conversation-question" hidden></p><p
+            id="conversation-error"
+            class="form-message"
+            role="alert"></p></div>
+          <form
+            id="conversation-form"
+            class="conversation-form"><label for="written-question">Poser une question au berger</label><div><input
+            id="written-question"
+            type="text"
+            maxlength="500" required
+            placeholder="Et quand fleurit-elle ?"><button
+            id="send-question"
+            class="button button-outline"
+            type="submit"><i data-lucide="send" aria-hidden="true"></i>Envoyer</button></div></form>
           <ol id="conversation-history" class="conversation-history" aria-label="Historique de la conversation"></ol>
           <p id="encounter-error" class="form-message" role="alert"></p>
           <button id="save-encounter" class="button button-primary encounter-save" type="button"><i data-lucide="camera" aria-hidden="true"></i><span>Photographier et enregistrer</span></button>
@@ -181,13 +219,30 @@
   </div>
 
   <div id="guided-dialog" class="dialog-backdrop" hidden>
-    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="guided-title">
+    <section class="dialog guided-dialog" role="dialog" aria-modal="true" aria-labelledby="guided-title" aria-describedby="guided-intro">
       <button class="icon-close" type="button" data-close aria-label="Fermer la recherche guidée"><i data-lucide="x" aria-hidden="true"></i></button>
       <p class="eyebrow">SUR LES SENTIERS</p><h2 id="guided-title">Quelle plante cherchez-vous ?</h2>
-      <p>Choisissez une plante. Le berger donne les indices disponibles, sans dévoiler sa photo et sans créer d’observation.</p>
-      <label for="guided-plant">Plante du catalogue</label><select id="guided-plant"></select>
+      <p id="guided-intro">Choisissez une plante. Le berger donne les indices disponibles, sans dévoiler sa photo et sans créer d’observation.</p>
+      <div class="guided-picker">
+        <p id="guided-plant-label">Plante du catalogue</p>
+        <button id="guided-toggle" class="guided-toggle" type="button" aria-expanded="false" aria-controls="guided-options" aria-labelledby="guided-plant-label guided-selected-name guided-selected-latin" disabled>
+          <span class="guided-picker-icon"><i data-lucide="leaf" aria-hidden="true"></i></span>
+          <span class="guided-choice">
+            <strong id="guided-selected-name">Chargement du catalogue…</strong>
+            <span id="guided-selected-latin" class="guided-latin"></span>
+          </span>
+          <i data-lucide="chevron-down" aria-hidden="true"></i>
+        </button>
+        <fieldset id="guided-options" class="guided-options" aria-labelledby="guided-plant-label" hidden></fieldset>
+        <template id="guided-option-template">
+          <label class="guided-option">
+            <span class="guided-choice"><strong></strong><span class="guided-latin"></span></span>
+            <input type="radio" name="guided-plant">
+          </label>
+        </template>
+      </div>
       <p id="guided-error" class="form-message" role="alert"></p>
-      <button id="start-guided" class="button button-primary" type="button">Demander des indices au berger</button>
+      <button id="start-guided" class="button button-primary" type="button" disabled><i data-lucide="compass" aria-hidden="true"></i>Demander des indices au berger</button>
     </section>
   </div>
 
@@ -221,98 +276,64 @@
     </section>
   </div>
 
-  <div id="profile-dialog" class="dialog-backdrop" hidden>
-    <section class="dialog profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title">
-      <header class="profile-header">
-        <div class="profile-title-row">
-          <h2 id="profile-title">Mon profil</h2>
-          <button class="icon-close" type="button" data-close aria-label="Fermer le profil"><i data-lucide="x" aria-hidden="true"></i></button>
-        </div>
-        <div class="profile-identity">
-          <span class="profile-avatar" aria-hidden="true"><i data-lucide="user-round"></i></span>
-          <div>
-            <p id="profile-name" class="profile-name"></p>
-            <p id="profile-email" class="profile-email"></p>
-            <p id="profile-status" class="profile-status"></p>
-          </div>
-        </div>
-      </header>
-
-      <section class="profile-body" aria-labelledby="profile-journal-title">
-        <h3 id="profile-journal-title">Mon carnet</h3>
-        <dl class="profile-stats">
+  <div id="account-dialog" class="dialog-backdrop" hidden>
+    <section class="dialog account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-title">
+      <button class="icon-close" type="button" data-close aria-label="Fermer"><i data-lucide="x" aria-hidden="true"></i></button>
+      <div class="account-content">
+        <h2 id="account-title">Mon compte</h2>
+        <p id="account-name"></p>
+        <dl class="account-stats">
           <div>
             <dt>Découvertes</dt>
-            <dd><i data-lucide="bookmark" aria-hidden="true"></i><span id="profile-discoveries">0</span></dd>
+            <dd><i data-lucide="leaf" aria-hidden="true"></i><span id="account-discoveries">0</span></dd>
           </div>
           <div>
-            <dt>Espèces</dt>
-            <dd><i data-lucide="leaf" aria-hidden="true"></i><span id="profile-species">0</span></dd>
-          </div>
-          <div>
-            <dt>Lieux</dt>
-            <dd><i data-lucide="map-pin" aria-hidden="true"></i><span id="profile-places">0</span></dd>
+            <dt>Lieux enregistrés</dt>
+            <dd><i data-lucide="map-pin" aria-hidden="true"></i><span id="account-places">0</span></dd>
           </div>
         </dl>
-        <div class="profile-actions">
-          <button class="profile-action profile-action-primary" type="button" data-view="plantes">
-            <span class="profile-action-icon"><i data-lucide="leaf" aria-hidden="true"></i></span>
-            <span>Mon herbier</span><i data-lucide="arrow-right" aria-hidden="true"></i>
-          </button>
-          <button class="profile-action" type="button" data-view="carte">
-            <span class="profile-action-icon"><i data-lucide="map" aria-hidden="true"></i></span>
-            <span>Ma carte</span><i data-lucide="arrow-right" aria-hidden="true"></i>
-          </button>
-        </div>
-        <div id="profile-empty" class="profile-empty" hidden>
-          <p>Votre herbier est encore vide.</p>
-          <button class="profile-scan" type="button" data-view="scanner"><i data-lucide="scan-line" aria-hidden="true"></i>Scanner une plante</button>
-        </div>
-      </section>
-
-      <footer class="profile-footer">
-        <p id="profile-description" class="profile-description">Les découvertes du mode démo restent dans ce navigateur.</p>
-        <button id="profile-login" class="profile-session" type="button" hidden><i data-lucide="log-in" aria-hidden="true"></i>Se connecter</button>
-        <button id="profile-signout" class="profile-session" type="button" hidden><i data-lucide="log-out" aria-hidden="true"></i>Se déconnecter</button>
-        <p id="profile-message" class="form-message" role="alert"></p>
-      </footer>
+      </div>
+      <div class="account-actions">
+        <p id="account-message" class="form-message" role="alert"></p>
+        <button id="account-signout" class="button button-outline" type="button"><i data-lucide="log-out" aria-hidden="true"></i>Se déconnecter</button>
+      </div>
     </section>
   </div>
-
   <div id="auth-dialog" class="dialog-backdrop" hidden>
     <section class="dialog auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-intro">
       <header class="auth-header">
-        <h2 id="auth-title" tabindex="-1">Le maquis, à vous.</h2>
-        <p id="auth-intro">Connectez-vous pour retrouver votre herbier sur tous vos appareils.</p>
+        <div class="auth-brand"><img class="auth-logo" src="images/bulabuledda-logo-creme.webp" alt="" width="768" height="512" decoding="async"></div>
+        <h2 id="auth-title" tabindex="-1">Bulabuledda</h2>
+        <p id="auth-intro">Choisissez comment continuer.</p>
+        <button id="auth-back" class="icon-close" type="button" data-auth-view="welcome" aria-label="Retour aux options de connexion" hidden><i data-lucide="arrow-left" aria-hidden="true"></i></button>
         <button id="auth-close" class="icon-close" type="button" data-close aria-label="Fermer"><i data-lucide="x" aria-hidden="true"></i></button>
       </header>
-      <div class="auth-content">
-        <div class="auth-tabs" role="group" aria-label="Accès à votre compte">
-          <button id="tab-login" type="button" data-auth-view="login" class="is-selected" aria-pressed="true">Connexion</button>
-          <button id="tab-signup" type="button" data-auth-view="signup" aria-pressed="false">Inscription</button>
+      <div id="auth-welcome" class="auth-welcome">
+        <div class="auth-welcome-actions">
+          <button type="button" class="auth-choice auth-choice-primary" data-auth-view="login">Se connecter</button>
+          <button type="button" class="auth-choice" data-auth-view="signup">Créer un compte</button>
         </div>
+        <p id="auth-availability" role="status" hidden>La connexion et l’inscription sont momentanément indisponibles.</p>
+        <button id="demo-button" class="auth-guest" type="button">Continuer en tant qu’invité<i data-lucide="arrow-right" aria-hidden="true"></i></button>
+      </div>
+      <div id="auth-content" class="auth-content" hidden>
         <form id="auth-form" novalidate>
           <div id="auth-email-field" class="form-field">
             <label for="auth-email">Adresse e-mail</label>
-            <input id="auth-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="vous@exemple.fr">
+            <div class="auth-input">
+              <i data-lucide="mail" aria-hidden="true"></i>
+              <input id="auth-email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="vous@exemple.fr">
+            </div>
           </div>
           <div id="auth-password-field" class="form-field">
-            <div class="auth-field-heading">
-              <label for="auth-password">Mot de passe</label>
-              <button id="forgot-password" type="button" class="text-link" data-auth-view="reset-request">Mot de passe oublié ?</button>
-            </div>
-            <div class="auth-password-input">
+            <label for="auth-password">Mot de passe</label>
+            <div class="auth-input">
+              <i data-lucide="lock-keyhole" aria-hidden="true"></i>
               <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
-              <button class="auth-password-toggle" type="button" data-password-toggle aria-controls="auth-password" aria-label="Afficher le mot de passe"><i data-lucide="eye" aria-hidden="true"></i><span>Afficher</span></button>
+              <button class="auth-password-toggle" type="button" data-password-toggle aria-controls="auth-password" aria-label="Afficher le mot de passe"><i data-lucide="eye" aria-hidden="true"></i></button>
             </div>
             <p id="auth-password-hint" class="auth-hint" hidden></p>
-          </div>
-          <div id="auth-confirm-field" class="form-field" hidden>
-            <label for="auth-password-confirm">Confirmer le mot de passe</label>
-            <div class="auth-password-input">
-              <input id="auth-password-confirm" name="password-confirm" type="password" autocomplete="new-password">
-              <button class="auth-password-toggle" type="button" data-password-toggle aria-controls="auth-password-confirm" aria-label="Afficher la confirmation du mot de passe"><i data-lucide="eye" aria-hidden="true"></i><span>Afficher</span></button>
-            </div>
+            <button id="forgot-password" type="button" class="text-link" data-auth-view="reset-request">Mot de passe oublié ?</button>
           </div>
           <div class="auth-feedback">
             <div class="auth-feedback-text" role="status" aria-live="polite" aria-atomic="true"><p id="auth-message"></p></div>
@@ -321,9 +342,15 @@
           <button id="auth-submit" class="button button-primary" type="submit"><i data-lucide="log-in" aria-hidden="true"></i><span>Se connecter</span></button>
           <button id="back-to-login" type="button" class="text-link" data-auth-view="login" hidden><i data-lucide="arrow-left" aria-hidden="true"></i>Retour à la connexion</button>
         </form>
-        <div id="auth-demo" class="auth-demo">
-          <button id="demo-button" class="demo-button" type="button" aria-describedby="auth-demo-note">Continuer sans compte<i data-lucide="arrow-right" aria-hidden="true"></i></button>
-          <p id="auth-demo-note" class="auth-note">Reconnaissance simulée et découvertes conservées sur cet appareil.</p>
+        <div id="auth-form-footer" class="auth-form-footer" hidden>
+          <button id="auth-switch-signup" type="button" data-auth-view="signup"><span>Pas encore de compte ?</span> <strong>Créer un compte</strong></button>
+          <button id="auth-switch-login" type="button" data-auth-view="login" hidden><span>Déjà un compte ?</span> <strong>Se connecter</strong></button>
+          <svg class="auth-footer-flower" viewBox="40 10 126 103" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <g transform="rotate(-28 102 77)">
+              <path fill="var(--orange)" d="M47 74C36 64 33 49 43 38C55 25 73 26 85 40C88 23 95 8 108 11C123 12 128 29 126 47C142 37 155 38 164 49C180 67 165 85 140 95C152 105 154 126 143 139C133 152 119 149 104 124C95 139 85 145 73 141C59 139 54 125 64 109C48 114 28 113 24 99C17 85 29 74 47 74Z"/>
+              <path fill="var(--yellow)" d="M104 61C112 61 118 68 118 76C117 84 110 91 102 92C94 92 87 87 86 79C85 69 94 61 104 61Z"/>
+            </g>
+          </svg>
         </div>
       </div>
     </section>
@@ -336,6 +363,6 @@
   <script src="data/plantes.js"></script>
   <script src="data/communes-corse.js"></script>
   <script src="assets/js/cartography.js"></script>
-  <script src="assets/js/script.js"></script>
+  <script type="module" src="assets/js/script.js"></script>
 </body>
 </html>

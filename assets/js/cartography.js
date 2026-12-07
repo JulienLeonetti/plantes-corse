@@ -3,8 +3,6 @@
   'use strict';
   let libraries;
   const maps = new WeakMap();
-  const attribution = '<a href="https://openfreemap.org/">OpenFreeMap</a> · © <a href="https://openmaptiles.org/">OpenMapTiles</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-  const contourAttribution = '<a href="https://github.com/gregoiredavid/france-geojson">IGN / Etalab</a>';
   const majorNames = ['Ajaccio', 'Bastia', 'Calvi', 'Corte', 'Bonifacio', 'Porto-Vecchio', 'Propriano', 'Sartène', 'Saint-Florent', "L'Île-Rousse"];
   const color = name => getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim();
 
@@ -52,7 +50,7 @@
     const roadWidth = (low, high) => ['interpolate', ['linear'], ['zoom'], 7, low, 16, high];
     const style = {
       version: 8, name: 'Bulabuledda · Corse au naturel', transition: { duration: 0, delay: 0 },
-      sources: { nature: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution } },
+      sources: { nature: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
       layers: [
         { id: 'papier', type: 'background', paint: { 'background-color': cream } },
         layer('maquis', 'fill', 'landcover', { 'fill-color': olive, 'fill-opacity': .22 }, { filter: ['in', 'class', 'grass', 'scrub', 'wood'] }),
@@ -99,8 +97,16 @@
   function addIllustrations(map) {
     const pane = map.createPane('botanical-drawings'); pane.style.zIndex = '420'; pane.style.pointerEvents = 'none';
     const drawings = L.layerGroup();
-    const tree = '<svg viewBox="0 0 44 50" aria-hidden="true"><path class="carto-trunk" d="M23 42V23m0 9-8-7m8 3 7-8"/><path class="carto-canopy" d="M22 5C29 1 35 7 34 13c10 3 9 14 2 17-2 8-11 9-16 5-9 5-17-3-14-10-7-7-1-15 6-15 0-5 6-9 10-5Z"/><path class="carto-trunk" d="M23 43V24m0 8-6-5m6 2 5-5"/></svg>';
-    const mountain = '<svg viewBox="0 0 60 48" aria-hidden="true"><path class="carto-mountain-back" d="M20 39 36 13Q40 7 44 14l13 25Q59 43 53 43H23Q17 43 20 39Z"/><path class="carto-mountain-front" d="M4 37 22 7Q26 1 30 8l18 30Q51 43 44 43H9Q1 43 4 37Z"/><path class="carto-snow" d="m17 17 6 4 5-5 6 5"/></svg>';
+    const tree = '<svg viewBox="0 0 44 50" aria-hidden="true">' +
+      '<path class="carto-trunk" d="M23 42V23m0 9-8-7m8 3 7-8"/>' +
+      '<path class="carto-canopy" d="M22 5C29 1 35 7 34 13c10 3 9 14 2 17-2 8-11 9-16 5-9 5-17-3-14-10-7-7-1-15 6-15 0-5 6-9 10-5Z"/>' +
+      '<path class="carto-trunk" d="M23 43V24m0 8-6-5m6 2 5-5"/>' +
+      '</svg>';
+    const mountain = '<svg viewBox="0 0 60 48" aria-hidden="true">' +
+      '<path class="carto-mountain-back" d="M20 39 36 13Q40 7 44 14l13 25Q59 43 53 43H23Q17 43 20 39Z"/>' +
+      '<path class="carto-mountain-front" d="M4 37 22 7Q26 1 30 8l18 30Q51 43 44 43H9Q1 43 4 37Z"/>' +
+      '<path class="carto-snow" d="m17 17 6 4 5-5 6 5"/>' +
+      '</svg>';
     const wave = '<svg viewBox="0 0 56 27" aria-hidden="true"><path class="carto-wave" d="M3 8q5 7 11 0 5 7 11 0 5 7 11 0 5 7 11 0M12 19q5 7 11 0 5 7 11 0 5 7 11 0"/></svg>';
     function pin(lat, lng, art, kind, size) {
       const element = document.createElement('span'); element.innerHTML = art; element.setAttribute('aria-hidden', 'true');
@@ -109,7 +115,12 @@
     // Repères illustrés : forêts d'Aïtone et de l'Ospedale, Monte Cinto et Bavella.
     pin(42.26, 8.88, tree, 'tree', [30, 36]); pin(41.66, 9.2, tree, 'tree', [30, 36]);
     pin(42.38, 8.95, mountain, 'mountain', [40, 34]); pin(41.8, 9.22, mountain, 'mountain', [40, 34]);
-    [[42.7, 8.35], [42.4, 8.1], [41.7, 8.4], [42.65, 9.8], [42.1, 9.9], [41.45, 9.7]].forEach(([lat, lng]) => pin(lat, lng, wave, 'waves', [42, 22]));
+    [
+      [42.84, 8.84, 34], [42.63, 8.54, 38], [42.47, 8.45, 28],
+      [42.13, 8.49, 26], [41.94, 8.52, 28], [41.7, 8.62, 26], [41.48, 8.78, 35],
+      [42.96, 9.55, 30], [42.76, 9.59, 38], [42.5, 9.64, 34], [42.28, 9.61, 25],
+      [42.06, 9.58, 25], [41.83, 9.56, 38], [41.56, 9.5, 32], [41.38, 9.4, 33]
+    ].forEach(([lat, lng, width]) => pin(lat, lng, wave, 'waves', [width, Math.round(width / 2)]));
     function update() { if (map.getZoom() < 10) drawings.addTo(map); else drawings.remove(); }
     map.on('zoomend', update); update();
   }
@@ -143,7 +154,7 @@
     map.on('moveend resize', update); update();
   }
 
-  async function addTo(map, onStatus = () => {}) {
+  async function addTo(map) {
     if (maps.has(map)) return;
     maps.set(map, true); addIllustrations(map); addLabels(map);
     // Le contour local donne immédiatement une vraie carte, même sans WebGL.
@@ -151,7 +162,7 @@
     let vectorReady = false;
     const contour = fetch('data/corse-contour.geojson').then(response => { if (!response.ok) throw new Error('Contour indisponible'); return response.json(); }).then(geometry => {
       const illustration = softenContour(geometry);
-      const outline = L.geoJSON(illustration, { interactive: false, style: { color: color('forest'), weight: 2.7, lineJoin: 'round', fillColor: color('cream'), fillOpacity: 1 }, attribution: contourAttribution }).addTo(fallback);
+      const outline = L.geoJSON(illustration, { interactive: false, style: { color: color('forest'), weight: 2.7, lineJoin: 'round', fillColor: color('cream'), fillOpacity: 1 } }).addTo(fallback);
       map.on('zoomend', () => { if (!vectorReady) outline.clearLayers().addData(map.getZoom() < 10 ? illustration : geometry); });
       if (vectorReady) fallback.remove();
       return geometry;
@@ -160,27 +171,90 @@
     try {
       await loadLibraries();
       const geometry = await contour;
-      layer = L.maplibreGL({ style: createStyle(geometry), interactive: false, attributionControl: { customAttribution: attribution + ' · ' + contourAttribution }, padding: .1 }).addTo(map);
+      layer = L.maplibreGL({ style: createStyle(geometry), interactive: false, attributionControl: false, padding: .1 }).addTo(map);
       const vectorMap = layer.getMaplibreMap();
-      let errorTimer;
-      vectorMap.on('error', () => {
-        if (vectorReady || errorTimer) return;
-        errorTimer = setTimeout(() => {
-          errorTimer = null;
-          if (!vectorReady) onStatus('Les détails de la carte sont indisponibles. Le contour de la Corse et vos découvertes restent visibles.');
-        }, 1500);
-      });
       vectorMap.on('idle', () => {
         const overview = vectorMap.getZoom() < 9 && vectorMap.isSourceLoaded('island');
         if (!overview && !vectorMap.isSourceLoaded('nature')) return;
         if (!vectorReady && !vectorMap.queryRenderedFeatures({ layers: ['ile-illustree', 'mer', 'maquis', 'routes'] }).length) return;
-        vectorReady = true; clearTimeout(errorTimer); errorTimer = null; fallback.remove(); onStatus('');
+        vectorReady = true; fallback.remove();
       });
       await contour;
     } catch (error) {
-      if (layer) { try { map.removeLayer(layer); } catch (_) {} }
-      onStatus('Les détails de la carte sont indisponibles. Le contour de la Corse et vos découvertes restent visibles.');
+      if (layer) {
+        try { map.removeLayer(layer); } catch (_) {}
+      }
     }
   }
-  window.BulabuleddaMap = { addTo };
+  function createDiscoveryMap({ view, message, getPoints, formatDate, formatLocation, createIcon, renderIcons, openDiscovery }) {
+    const mapWheelZoom = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+    let map = null;
+    let markers = null;
+
+    function fitDiscoveriesOnMap(points) {
+      const mobile = window.matchMedia('(max-width: 1023px)').matches;
+      const bounds = L.latLngBounds([[41.33, 8.53], [43.04, 9.57]]);
+      points.forEach(row => bounds.extend([Number(row.position.lat), Number(row.position.lng)]));
+      map.setMaxBounds(null);
+      map.setMinZoom(6);
+      map.fitBounds(bounds, { paddingTopLeft: [28, mobile ? 72 : 96], paddingBottomRight: [28, mobile ? 108 : 32], animate: false });
+      map.setMinZoom(map.getZoom());
+      map.setMaxBounds(map.getBounds());
+      map.dragging.disable();
+    }
+    function render() {
+      message.textContent = '';
+      if (!map) {
+        const animateMap = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        map = L.map('map', {
+          scrollWheelZoom: mapWheelZoom.matches, zoomControl: false, attributionControl: false, minZoom: 6, maxZoom: 18, zoomSnap: .25, maxBoundsViscosity: 1,
+          fadeAnimation: animateMap, zoomAnimation: animateMap, markerZoomAnimation: animateMap
+        }).setView([42.16, 9.08], 8);
+        map.on('zoomend', () => {
+          if (map.getZoom() > map.getMinZoom()) map.dragging.enable();
+          else map.dragging.disable();
+        });
+        map.on('resize', () => {
+          if (!view.hidden) fitDiscoveriesOnMap(getPoints());
+        });
+        mapWheelZoom.addEventListener('change', ({ matches }) => {
+          if (matches) map.scrollWheelZoom.enable();
+          else map.scrollWheelZoom.disable();
+        });
+        addTo(map);
+        markers = L.featureGroup().addTo(map);
+      }
+      const points = getPoints();
+      const mobile = window.matchMedia('(max-width: 1023px)').matches;
+      markers.clearLayers();
+      points.forEach((row, index) => {
+        const popup = document.createElement('div');
+        if (row.photoUrl) { const image = document.createElement('img'); image.className = 'popup-photo'; image.src = row.photoUrl; image.alt = ''; popup.append(image); }
+        const name = document.createElement('div'); name.className = 'popup-title'; name.textContent = row.plant.common_name;
+        const date = document.createElement('div'); date.className = 'popup-meta'; date.textContent = formatDate(row.date);
+        const location = document.createElement('div'); location.className = 'popup-meta popup-location'; location.append(createIcon('map-pin'), document.createTextNode(formatLocation(row.position))); renderIcons(location);
+        popup.append(name, date, location);
+        const open = document.createElement('button'); open.type = 'button'; open.className = 'map-popup-open'; open.textContent = 'Voir cette découverte';
+        open.addEventListener('click', () => openDiscovery(row.id)); popup.append(open);
+        const icon = L.divIcon({ className: 'map-plant-marker', html: '<span class="map-marker-flower" aria-hidden="true"></span><span class="map-marker-number">' + (index + 1) + '</span>', iconSize: [46, 46], iconAnchor: [23, 23], popupAnchor: [0, -22] });
+        L.marker([Number(row.position.lat), Number(row.position.lng)], {
+          icon, title: row.plant.common_name, riseOnHover: true
+        }).bindPopup(popup, {
+          className: 'map-plant-popup', maxWidth: 250,
+          autoPanPaddingTopLeft: [12, mobile ? 64 : 86], autoPanPaddingBottomRight: [12, mobile ? 100 : 12]
+        }).addTo(markers);
+      });
+      if (!view.hidden) {
+        map.invalidateSize({ pan: false });
+        fitDiscoveriesOnMap(points);
+      }
+    }
+
+    return {
+      get initialized() { return Boolean(map); },
+      render
+    };
+  }
+
+  window.BulabuleddaMap = { addTo, createDiscoveryMap };
 })();

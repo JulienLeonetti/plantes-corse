@@ -1,25 +1,47 @@
-/* Charte fournie : More Sugar pour les titres, DM Sans pour la lecture. */
+/* Charte Bulabuledda. More Sugar pour les titres, Nunito pour la lecture. */
 @font-face{font-family:'More Sugar';src:url('../fonts/MoreSugar-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'DM Sans';src:url('../fonts/DM-Sans.ttf') format('truetype');font-weight:100 1000;font-style:normal;font-display:swap}
-@font-face{font-family:'DM Sans';src:url('../fonts/DM-Sans-Italic.ttf') format('truetype');font-weight:100 1000;font-style:italic;font-display:swap}
+@font-face{
+  font-family:'Nunito';font-style:normal;font-weight:200 1000;font-display:swap;
+  src:url('../fonts/Nunito-Latin-Ext.woff2') format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face{
+  font-family:'Nunito';font-style:normal;font-weight:200 1000;font-display:swap;
+  src:url('../fonts/Nunito-Latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face{
+  font-family:'Nunito';font-style:italic;font-weight:200 1000;font-display:swap;
+  src:url('../fonts/Nunito-Italic-Latin-Ext.woff2') format('woff2');
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face{
+  font-family:'Nunito';font-style:italic;font-weight:200 1000;font-display:swap;
+  src:url('../fonts/Nunito-Italic-Latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 
 :root{
-  --terre:#7F5539;
-  --mer:#5095DA;
-  --sable:#A68A64;
-  --cream:#EDE0D4;
-  --ciel:#9DD5FE;
-  --forest:#142D13;
-  --olive:#656D4A;
-  --yellow:#F2D541;
-  --roche:#AE8871;
-  --font-display:'More Sugar','DM Sans',sans-serif;
-  --font-body:'DM Sans',sans-serif;
+  --terre:#82613d;
+  --forest:#162919;
+  --ciel:#85c9f0;
+  --yellow:#f3d73f;
+  --yellow-hover:color-mix(in srgb,var(--yellow) 88%,var(--forest));
+  --cream:#ede0d3;
+  --orange:#e89b3d;
+  --orange-fonce:color-mix(in srgb,#e89b3d 80%,#162919);
+  --terre-ink:color-mix(in srgb,var(--terre) 92%,var(--forest));
+  --mer:color-mix(in srgb,var(--ciel) 78%,var(--forest));
+  --sable:color-mix(in srgb,var(--terre) 64%,var(--cream));
+  --olive:color-mix(in srgb,var(--forest) 70%,var(--cream));
+  --roche:color-mix(in srgb,var(--terre) 52%,var(--orange));
+  --font-display:'More Sugar','Nunito',sans-serif;
+  --font-body:'Nunito',sans-serif;
   --olive-dark:var(--forest);
   --olive-light:color-mix(in srgb,var(--olive) 12%,var(--cream));
   --white:var(--cream);
   --ink:var(--forest);
-  --muted:var(--terre);
+  --muted:var(--terre-ink);
   --line:color-mix(in srgb,var(--terre) 28%,var(--cream));
   --terracotta:var(--terre);
   --brown:var(--terre);
@@ -29,23 +51,46 @@
 
 body{font-family:var(--font-body);background:var(--cream);color:var(--forest);letter-spacing:0}
 button,input,textarea,select{font-family:var(--font-body)}
-h1,h2,h3,.brand,.hero h1,.hero h1 em,.section-heading h2,.feature-card h3,.plant-card h2,.inventory-heading h1,.inventory-heading h1 em,#inventory-empty h2,#view-carte .page-intro h1,.auth-dialog h2,.auth-dialog h2 em,.sidebar-footer>p,.sidebar-footer>p em,#view-carte .map-intro h1,#view-carte .map-intro h1 em,#view-carte .map-side h2,.map-postmark span,.map-plant-popup .popup-title,#view-carte .map-empty p{
+h1,
+h2,
+h3,
+.brand,
+.hero h1,
+.hero h1 em,
+.section-heading h2,
+.feature-card h3,
+.plant-card h2,
+.inventory-heading h1,
+.inventory-heading h1 em,
+#inventory-empty h2,
+#view-carte .page-intro h1,
+.auth-dialog h2,
+.auth-dialog h2 em,
+.sidebar-footer>p,
+.sidebar-footer>p em,
+#view-carte .map-intro h1,
+#view-carte .map-intro h1 em,
+#view-carte .map-side h2,
+.map-plant-popup .popup-title,
+#view-carte .map-empty p {
   font-family:var(--font-display);font-weight:400;font-style:normal;font-synthesis:none;letter-spacing:-.025em;
 }
-h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--terre)}
+h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--orange)}
 .brand,.desktop-sidebar .brand{font-size:32px;letter-spacing:-1px}
-.brand-dot{color:var(--terre)}
+.brand-dot{color:var(--terre-ink)}
 .brand-mark{background:var(--forest);color:var(--yellow)}
-.button-primary,.hero .button,.inventory-toolbar .button,.mic-button,.map-popup-open{background:var(--forest);color:var(--cream)}
-.button-primary:hover,.hero .button:hover,.inventory-toolbar .button:hover,.mic-button:hover,.map-popup-open:hover{background:var(--terre);color:var(--cream)}
+.button-primary,.hero .button,.inventory-toolbar .button,.mic-button,.map-popup-open{background:var(--yellow);color:var(--forest)}
+@media (hover: hover){.button-primary:hover,.hero .button:hover,.inventory-toolbar .button:hover,.mic-button:hover,.map-popup-open:hover{background:var(--yellow-hover);color:var(--forest)}
+.hero .button:hover .lucide{color:inherit}}
+.text-link,#forgot-password,#back-to-login{text-decoration:underline;text-decoration-color:var(--orange);text-underline-offset:4px}
 .button-outline,.account-button{background:var(--cream);color:var(--forest);border-color:var(--sable)}
-.button-outline:hover,.account-button:hover{background:var(--ciel);color:var(--forest)}
-.button-danger{background:var(--terre);color:var(--cream)}
-.button-danger:hover{background:var(--forest)}
+@media (hover: hover){.button-outline:hover,.account-button:hover{background:var(--ciel);color:var(--forest)}}
+.button-danger{background:var(--terre-ink);color:var(--cream)}
+@media (hover: hover){.button-danger:hover{background:var(--forest)}}
 .plant-card-open,.plant-card-delete{background:var(--cream);color:var(--forest)}
-.plant-card-delete{color:var(--terre);border-color:var(--terre)}
-.plant-card-delete:hover{background:var(--terre);color:var(--cream)}
-.eyebrow,.hero .eyebrow,.section-heading .eyebrow,.inventory-heading .eyebrow,.plant-card-date,.feature-number,.art-label{color:var(--terre)}
+.plant-card-delete{color:var(--terre-ink);border-color:var(--terre)}
+@media (hover: hover){.plant-card-delete:hover{background:var(--terre-ink);color:var(--cream)}}
+.eyebrow,.hero .eyebrow,.section-heading .eyebrow,.inventory-heading .eyebrow,.plant-card-date,.feature-number,.art-label{color:var(--terre-ink)}
 .eyebrow-line{background:var(--mer)}
 .hero,.dialog,.auth-dialog,.empty-state{background:var(--cream);color:var(--forest);border-color:var(--sable)}
 .hero-art{background:var(--ciel)}
@@ -53,9 +98,9 @@ h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--
 .hill-back{background:var(--olive)}.hill-front{background:var(--forest)}
 .hero-art::after{background:var(--yellow);border-color:var(--yellow)}
 .hero-art::before{border-color:var(--mer)}
-.hero-description,.hero-note,.feature-card p,.plant-card-description,.plant-card .latin-name,.page-intro>p:last-child,.preview-controls p{color:var(--terre)}
+.hero-description,.hero-note,.feature-card p,.plant-card-description,.plant-card .latin-name,.page-intro>p:last-child,.preview-controls p{color:var(--terre-ink)}
 .art-label{color:var(--forest)}
-.section-index{color:var(--terre)}
+.section-index{color:var(--terre-ink)}
 .feature-card{background:transparent;border-color:var(--sable)}
 .feature-icon{background:var(--ciel);color:var(--forest)}
 .feature-card-voice .feature-icon{background:var(--yellow);color:var(--forest)}
@@ -64,9 +109,24 @@ h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--
 .discovery-strip .strip-symbol{color:var(--forest)}
 .discovery-strip strong,.discovery-strip .text-link,.discovery-strip div span{color:var(--forest)}
 #inventory-count{display:inline-flex;align-items:center;gap:8px}
-.inventory-count-value{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:28px;min-height:28px;padding:4px 8px;border-radius:8px;background:var(--yellow);color:var(--forest);font-family:var(--font-display);font-weight:400;font-size:18px;line-height:1}
-.inventory-count-label,#inventory-species{color:var(--terre)}
-#inventory-subtitle,#view-carte .map-message,.map-keyboard-hint{color:var(--terre)}
+.inventory-count-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--orange);
+  color: var(--forest);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1
+}
+.inventory-count-label,#inventory-species{color:var(--terre-ink)}
+#inventory-subtitle,#view-carte .map-message,.map-keyboard-hint{color:var(--terre-ink)}
 .inventory-toolbar{border-color:var(--line)}
 .plant-card,.plant-card-location{border-color:var(--line)}
 .plant-card-location{color:var(--forest)}
@@ -74,23 +134,20 @@ h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--
 .latest-label{border-color:var(--sable)}
 .notice,.import-location{background:var(--olive-light);border-color:var(--sable);color:var(--forest)}
 .notice .button-outline{background:var(--cream)}
-.form-message,.auth-dialog .form-message{color:var(--terre)!important}
+.form-message,.auth-dialog .form-message{color:var(--terre-ink)!important}
 .form-message.is-success{color:var(--forest)!important}
-.auth-tabs{background:var(--olive-light)}
-.auth-tabs button{color:var(--forest)}
-.auth-tabs button.is-selected{background:var(--ciel);color:var(--forest)}
-#auth-form input,.conversation-form input,.location-picker,.location-choices button,#guided-dialog select{background:var(--cream);color:var(--forest);border-color:var(--sable)}
+#auth-form input,.conversation-form input,.location-picker,.location-choices button{background:var(--cream);color:var(--forest);border-color:var(--sable)}
 .location-choices button[aria-pressed="true"]{background:var(--forest);color:var(--cream)}
-.auth-dialog>p:not(.eyebrow){color:var(--terre)}
+.auth-dialog>p:not(.eyebrow){color:var(--terre-ink)}
 .auth-dialog .demo-button{color:var(--forest);border-color:var(--line)}
 .discovery-dialog h2,.dialog h2{line-height:1.25}
 .discovery-meta,.discovery-facts{color:var(--forest)}
-.discovery-facts dt{color:var(--terre)}
+.discovery-facts dt{color:var(--terre-ink)}
 .encounter-close{background:var(--forest);color:var(--cream);border-color:var(--sable)}
 .encounter-panel,.encounter-panel .guide-content,.guide-panel{background:var(--cream);color:var(--forest)}
-.encounter-panel .guide-label,.guide-label,.guide-text,.guide-content{color:var(--terre)}
+.encounter-panel .guide-label,.guide-label,.guide-text,.guide-content{color:var(--terre-ink)}
 .question-buttons button{background:var(--cream);color:var(--forest);border-color:var(--sable)}
-.question-buttons button:hover{background:var(--ciel);color:var(--forest)}
+@media (hover: hover){.question-buttons button:hover{background:var(--ciel);color:var(--forest)}}
 .question-buttons button.is-selected{background:var(--forest);color:var(--cream)}
 .result-confidence{background:var(--yellow);color:var(--forest)}
 .encounter-stage:has(#encounter-still[hidden]):has(#encounter-video[hidden]){background:linear-gradient(150deg,var(--forest),var(--olive))}
@@ -98,33 +155,25 @@ h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--
 
 /* La carte reprend les mêmes neuf couleurs, y compris ses repères et contrôles. */
 #view-carte{--map-paper:var(--cream);--map-green:var(--forest);--map-rust:var(--terre);--map-yellow:var(--yellow)}
-#view-carte .map-intro h1 em{color:var(--terre)}
+#view-carte .map-intro h1 em{color:var(--orange)}
 #view-carte .map-layout{border-color:var(--forest);box-shadow:5px 6px 0 var(--forest)}
 .map-canvas{background:var(--ciel);border-color:var(--sable)}
 #view-carte #map{background:var(--ciel);font-family:var(--font-body)}
 #map .leaflet-tile-pane{filter:saturate(.8)}
-.map-paper-label,.map-tool{border-color:var(--olive);box-shadow:0 3px 0 color-mix(in srgb,var(--forest) 15%,transparent)}
-.map-tool:hover{background:var(--ciel)}
-.map-caption{border-color:var(--sable)}
-.map-postmark{border-color:var(--terre);outline-color:var(--terre);color:var(--terre)}
+.map-tool{border-color:var(--olive);box-shadow:0 3px 0 color-mix(in srgb,var(--forest) 15%,transparent)}
+@media (hover: hover){.map-tool:hover{background:var(--ciel)}}
 .map-discovery-number,.map-marker-number{font-family:var(--font-display);font-weight:400}
 .map-discovery-number{background:var(--yellow);color:var(--forest)}
 .map-discoveries li:nth-child(3n+2) .map-discovery-number{background:var(--ciel);color:var(--forest)}
-.map-discoveries li:nth-child(3n) .map-discovery-number{background:var(--roche);color:var(--forest)}
-.map-discovery:hover,.map-discovery[aria-current="true"]{background:var(--ciel);border-color:var(--mer)}
-.map-discovery-copy>span,.map-discovery-copy>time,.map-discovery>.lucide{color:var(--terre)}
+.map-discoveries li:first-child .map-discovery-number{background:var(--orange)}
+.map-discovery[aria-current="true"]{background:var(--ciel);border-color:var(--mer)}
+@media (hover: hover){.map-discovery:hover{background:var(--ciel);border-color:var(--mer)}}
+.map-discovery-copy>span,.map-discovery-copy>time,.map-discovery>.lucide{color:var(--terre-ink)}
 #view-carte .map-unlocated{background:var(--olive-light);color:var(--forest)}
 .map-totals,.map-herbarium{border-color:var(--sable)}
-.map-marker-flower{font-family:Georgia,serif;color:var(--terre);-webkit-text-stroke-color:var(--cream)}
-.map-flower{font-family:Georgia,serif}
 .map-marker-number{background:var(--cream);color:var(--forest)}
 .map-plant-popup .leaflet-popup-content-wrapper{border-color:var(--olive)}
-.map-plant-popup .popup-meta{color:var(--terre)}
-#map .leaflet-control-zoom a{background:var(--cream)!important;color:var(--forest)!important;border-color:var(--sable)!important;font-family:var(--font-body)}
-#map .leaflet-control-zoom a:hover{background:var(--ciel)!important}
-#map .leaflet-control-attribution{background:var(--cream);color:var(--forest)}
-#map .leaflet-control-attribution a{color:var(--terre)}
-.map-postmark span{letter-spacing:0}
+.map-plant-popup .popup-meta{color:var(--terre-ink)}
 
 @media(min-width:1024px){
   .desktop-sidebar{background:var(--forest);border-color:var(--forest)}
@@ -132,20 +181,21 @@ h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--
   .desktop-sidebar .brand-mark{background:var(--yellow);color:var(--forest)}
   .desktop-sidebar .brand-dot{color:var(--ciel)}
   .desktop-nav button{color:var(--cream)}
-  .desktop-nav button:hover,.desktop-nav button.is-active{background:var(--ciel);border-color:var(--ciel);color:var(--forest)}
+  .desktop-nav button.is-active{background:var(--ciel);border-color:var(--ciel);color:var(--forest)}
+  @media (hover: hover){.desktop-nav button:hover{background:var(--ciel);border-color:var(--ciel);color:var(--forest)}}
   .desktop-nav button.is-active::before{background:var(--yellow)}
   .desktop-nav .sidebar-scan,.desktop-nav .sidebar-scan.is-active{background:var(--yellow);border-color:var(--yellow);color:var(--forest)}
-  .desktop-nav .sidebar-scan:hover{background:var(--ciel);color:var(--forest)}
+  @media (hover: hover){.desktop-nav .sidebar-scan:hover{background:var(--yellow-hover);border-color:var(--yellow-hover);color:var(--forest)}}
   .sidebar-footer>p{font-size:22px;line-height:1.5;border-color:var(--olive)}
   .sidebar-footer>p em{font-size:19px;color:var(--ciel)}
   .sidebar-footer .account-button{background:transparent;color:var(--cream)}
-  .sidebar-footer .account-button:hover{background:var(--terre);color:var(--cream)}
+  @media (hover: hover){.sidebar-footer .account-button:hover{background:var(--terre-ink);color:var(--cream)}}
   .desktop-sidebar :focus-visible{outline-color:var(--yellow)}
   .hero h1{font-size:clamp(40px,4vw,68px);line-height:1.18}
-  .hero .button .lucide{color:var(--yellow)}
+  .hero .button .lucide{color:inherit}
   .inventory-heading h1{font-size:clamp(66px,6vw,96px)}
   .inventory-count-value{min-width:54px;min-height:54px;font-size:32px;border-radius:12px}
-  .inventory-heading h1 em{color:var(--terre)}
+  .inventory-heading h1 em{color:var(--orange)}
   .plant-card-featured{background:var(--forest);border-color:var(--forest);color:var(--cream)}
   .plant-card-featured h2,.plant-card-featured .plant-card-location{color:var(--cream)}
   .plant-card-featured .latin-name,.plant-card-featured .plant-card-description{color:var(--cream)}
@@ -159,4 +209,7 @@ h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--
   .bottom-nav button.is-active .nav-icon{background:var(--yellow);color:var(--forest)}
   .bottom-nav button:focus-visible{outline-color:var(--yellow)}
   .hero h1{font-size:clamp(36px,8.8vw,62px);line-height:1.2;letter-spacing:-1.2px}
+  :root{--mobile-label-min:12px;--mobile-copy-min:14px}
+  body{font-size:14px}
+  input,select,textarea{font-size:16px}
 }

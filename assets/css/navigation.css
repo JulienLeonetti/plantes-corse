@@ -1,0 +1,42 @@
+/* Une même promenade : accueil, herbier, carte et compte. */
+body:not(.is-home){background:var(--forest);color:var(--cream)}
+body .app-shell{margin:0;padding:0;max-width:none;min-width:0}
+body:not(.is-home,.is-map) .app-shell>main{max-width:1450px;margin:0 auto;padding:24px clamp(24px,4.5vw,80px) 80px}
+body:not(.is-scanning) .desktop-sidebar,.site-header{display:none}
+.app-header{position:relative;z-index:600;display:flex;align-items:flex-start;justify-content:space-between;gap:24px;min-height:110px;width:100%;padding:26px clamp(28px,4vw,84px) 0;background:var(--forest)}
+body.is-home .app-header{position:absolute;inset:0 0 auto;background:transparent}
+.home-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid color-mix(in srgb,var(--cream) 30%,transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb,var(--cream) 8%,var(--forest));
+  color: var(--cream);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none
+}
+.home-return .lucide{width:18px;height:18px;flex:none}
+@media (hover: hover){.home-return:hover{background:var(--cream);border-color:var(--cream);color:var(--forest)}}
+.mobile-account-link{display:none}
+.app-header :focus-visible{outline-color:var(--yellow)}
+body.is-connected .app-header [data-account]:where(:not(#mobile-home-account))::after{
+  content:"";display:block;flex:none;width:8px;height:8px;border-radius:50%;
+}
+body.is-connected .app-header [data-account]:where(:not(#mobile-home-account))::after{
+  --connection-dot-color:#a5e987;
+  --connection-dot-ring:0 0 0 0 transparent;
+  background:var(--connection-dot-color);box-shadow:var(--connection-dot-ring);
+}
+@media(prefers-reduced-motion:no-preference){
+  body.is-connected .app-header [data-account]:where(:not(#mobile-home-account))::after{
+    animation:connection-dot-glow 2.8s ease-in-out infinite;
+  }
+}
+@keyframes connection-dot-glow{
+  0%,100%{box-shadow:var(--connection-dot-ring),0 0 0 0 transparent}
+  50%{box-shadow:var(--connection-dot-ring),0 0 5px 2px color-mix(in srgb,var(--connection-dot-color) 60%,transparent)}
+}
