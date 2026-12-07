@@ -16,7 +16,6 @@
   transform: rotate(12deg);
   pointer-events: none
 }
-#view-plantes .inventory-botanical{display:none}
 #view-plantes .inventory-heading .page-intro{padding:0;max-width:none}
 #view-plantes .inventory-heading .eyebrow{color:var(--cream);font-size:max(var(--mobile-label-min,0px),9px);letter-spacing:2px;margin-bottom:20px}
 #view-plantes .inventory-heading h1,#view-plantes .inventory-heading h1 em{color:var(--cream);font-family:var(--font-display);font-weight:400;font-style:normal;font-size:clamp(48px,6vw,88px);line-height:1.15;letter-spacing:-1.8px}

@@ -13,6 +13,7 @@
   <meta name="theme-color" content="#162919">
   <meta name="description" content="Découvrez les plantes de Corse, gardez vos trouvailles et retrouvez-les sur la carte.">
   <title>Bulabuledda — À la rencontre du maquis corse</title>
+  <link rel="icon" type="image/webp" href="images/bulabuledda-logo-creme.webp">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="assets/css/encounter.css">
@@ -76,7 +77,6 @@
 
       <section id="view-plantes" class="view" hidden aria-labelledby="plantes-title">
         <div class="inventory-heading">
-          <img class="inventory-botanical" src="images/immortelle.svg" alt="" aria-hidden="true">
           <div class="page-intro"><p class="eyebrow">VOTRE CARNET DE NATURE</p><h1 id="plantes-title">Mon <em>herbier</em></h1><p id="inventory-subtitle">Vos découvertes personnelles.</p></div>
           <div class="inventory-toolbar"><div class="inventory-totals"><span id="inventory-count">0 observation</span><span id="inventory-species">0 espèce différente</span></div><button
             class="button button-outline button-small"
@@ -159,15 +159,14 @@
         <img id="encounter-still" alt="Photo utilisée pour identifier la plante" hidden>
         <!-- Canvas Three.js transparent devant la caméra. En WebXR, le navigateur fournit la caméra AR. -->
         <div id="encounter-canvas" class="encounter-canvas" aria-label="Berger en trois dimensions, glissez pour le tourner"></div>
-        <div id="guide-avatar" class="encounter-character-state">
-          <img id="berger-fallback" src="images/berger.svg" alt="Illustration du berger" hidden>
+        <div id="encounter-speech-indicator" class="encounter-character-state">
           <span class="guide-mouth" aria-hidden="true"></span>
         </div>
         <div id="berger-loading" class="encounter-loading" role="status"><i data-lucide="loader-circle" class="icon-spin" aria-hidden="true"></i> Chargement du berger…</div>
       </div>
       <div class="encounter-hud">
         <div class="encounter-top"><span class="encounter-kicker"><i data-lucide="sprout" aria-hidden="true"></i> RENCONTRE DANS LE MAQUIS</span><button id="exit-encounter" class="encounter-close" type="button">Quitter <i data-lucide="x" aria-hidden="true"></i></button></div>
-        <div class="encounter-caption"><span id="encounter-mode">Placement visuel</span><span>Glissez sur le berger pour le tourner</span></div>
+        <div class="encounter-caption"><span id="encounter-mode">Placement visuel</span><span id="encounter-rotation-hint" hidden>Glissez sur le berger pour le tourner</span></div>
         <div class="encounter-spacer" aria-hidden="true"></div>
         <button id="encounter-ar" class="encounter-ar-button" type="button" hidden><i data-lucide="box" aria-hidden="true"></i><span>Activer AR</span></button>
         <div class="encounter-panel">

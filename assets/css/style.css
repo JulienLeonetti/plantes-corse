@@ -737,19 +737,6 @@ h1 em,h2 em {
   gap: 19px;
   align-items: center
 }
-.guide-avatar {
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
-  background: var(--cream);
-  position: relative;
-  overflow: hidden
-}
-.guide-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover
-}
 .guide-mouth {
   position: absolute;
   left: 43px;
@@ -760,16 +747,6 @@ h1 em,h2 em {
   border-radius: 50%;
   transform-origin: center;
   opacity: .85
-}
-.guide-avatar.is-speaking .guide-mouth {
-  animation: talk .22s ease-in-out infinite alternate
-}
-@keyframes talk {
-  to {
-    height: 9px;
-    border-radius: 45%;
-    transform: translateY(-2px)
-  }
 }
 .guide-label {
   color: var(--olive);

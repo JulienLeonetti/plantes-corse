@@ -20,10 +20,9 @@ export function createEncounter(app) {
 
   let conversationPlant = '';
 
-  function showBergerFallback() {
+  function showConversationOnly() {
     el('berger-loading').hidden = true;
-    el('berger-fallback').hidden = false;
-    el('guide-avatar').classList.add('is-fallback');
+    el('encounter-mode').textContent = 'Conversation avec le berger';
   }
 
   function loadEncounterModule() {
@@ -37,12 +36,10 @@ export function createEncounter(app) {
   }
 
   async function startEncounter3D() {
-    if (!state.scannerOpened) { showBergerFallback(); return; }
+    if (!state.scannerOpened) { showConversationOnly(); return; }
     const sequence = ++state.encounterSequence;
     el('berger-loading').hidden = false;
-    el('berger-fallback').hidden = true;
-    el('guide-avatar').classList.remove('is-fallback');
-    const timeout = setTimeout(() => { if (sequence === state.encounterSequence && !resultDialog.hidden) showBergerFallback(); }, 45000);
+    const timeout = setTimeout(() => { if (sequence === state.encounterSequence && !resultDialog.hidden) showConversationOnly(); }, 45000);
     try {
       if (!state.encounter3d) {
         const module = await loadEncounterModule();
@@ -60,10 +57,10 @@ export function createEncounter(app) {
       if (sequence !== state.encounterSequence || resultDialog.hidden) return;
       clearTimeout(timeout);
       el('berger-loading').hidden = true;
-      el('berger-fallback').hidden = true;
+      el('encounter-rotation-hint').hidden = false;
       el('encounter-ar').hidden = !await state.encounter3d.isARSupported();
     } catch (_) {
-      if (sequence === state.encounterSequence && !resultDialog.hidden) showBergerFallback();
+      if (sequence === state.encounterSequence && !resultDialog.hidden) showConversationOnly();
     } finally { clearTimeout(timeout); }
   }
 
@@ -96,6 +93,7 @@ export function createEncounter(app) {
     app.navigation.openDialog(resultDialog);
     el('encounter-error').textContent = '';
     el('encounter-mode').textContent = 'Superposition 3D · sans ancrage réel';
+    el('encounter-rotation-hint').hidden = true;
     el('encounter-ar').hidden = true;
     el('save-encounter').disabled = false;
     el('save-encounter').hidden = state.encounterKind !== 'new';
@@ -116,15 +114,15 @@ export function createEncounter(app) {
   function stopSpeech() {
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     if (audioPlayer) { audioPlayer.pause(); audioPlayer.src = ''; audioPlayer = null; }
-    el('guide-avatar').classList.remove('is-speaking');
+    el('encounter-speech-indicator').classList.remove('is-speaking');
   }
 
   function browserSpeech(text) {
     el('voice-status').textContent = 'Réponse · voix locale du navigateur';
     if (!('speechSynthesis' in window)) return;
     const speech = new SpeechSynthesisUtterance(text); speech.lang = 'fr-FR'; speech.rate = 0.95;
-    speech.onstart = () => el('guide-avatar').classList.add('is-speaking');
-    speech.onend = speech.onerror = () => el('guide-avatar').classList.remove('is-speaking');
+    speech.onstart = () => el('encounter-speech-indicator').classList.add('is-speaking');
+    speech.onend = speech.onerror = () => el('encounter-speech-indicator').classList.remove('is-speaking');
     speechSynthesis.speak(speech);
   }
 
@@ -138,8 +136,8 @@ export function createEncounter(app) {
       const url = URL.createObjectURL(await response.blob());
       if (resultDialog.hidden || !state.current || state.current.id !== resultId) { URL.revokeObjectURL(url); return; }
       const audio = new Audio(url); audioPlayer = audio;
-      audio.onplay = () => { el('voice-status').textContent = 'Réponse · le berger vous répond'; el('guide-avatar').classList.add('is-speaking'); };
-      audio.onended = audio.onerror = () => { el('guide-avatar').classList.remove('is-speaking'); URL.revokeObjectURL(url); };
+      audio.onplay = () => { el('voice-status').textContent = 'Réponse · le berger vous répond'; el('encounter-speech-indicator').classList.add('is-speaking'); };
+      audio.onended = audio.onerror = () => { el('encounter-speech-indicator').classList.remove('is-speaking'); URL.revokeObjectURL(url); };
       await audio.play();
     } catch (_) { browserSpeech(text); }
   }

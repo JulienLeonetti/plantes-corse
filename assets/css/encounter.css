@@ -8,8 +8,6 @@
 .encounter-canvas{position:absolute;left:0;top:0;width:100%;height:52%;z-index:1;touch-action:none}
 .encounter-canvas canvas{display:block;width:100%;height:100%;touch-action:none}
 .encounter-character-state{position:absolute;z-index:2;left:60%;top:15%;width:32%;height:38%;pointer-events:none}
-.encounter-character-state #berger-fallback{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 13px 9px color-mix(in srgb,var(--forest) 27.0%,transparent))}
-.encounter-character-state:not(.is-fallback) #berger-fallback{display:none}
 .encounter-character-state .guide-mouth {
   position: absolute;
   right: -4px;
