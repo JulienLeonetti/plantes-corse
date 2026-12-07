@@ -65,6 +65,7 @@ app.encounter = createEncounter(app);
 window.identifierPlante = app.scanner.identifierPlante;
 
 app.navigation.bindMenu();
+app.navigation.bindPullToRefreshGuard();
 app.inventory.bindGuidedSearch();
 app.scanner.bindEvents();
 app.inventory.bindDiscoveries();

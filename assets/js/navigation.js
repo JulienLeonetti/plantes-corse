@@ -90,6 +90,31 @@ export function createNavigation(app) {
     state.discoveryMap.render();
   }
 
+  function bindPullToRefreshGuard() {
+    if (!navigator.maxTouchPoints) return;
+    let start = null;
+
+    document.addEventListener('touchstart', event => {
+      start = null;
+      if (event.touches.length !== 1 || window.scrollY > 0) return;
+      const { target } = event;
+      if (!(target instanceof Element) || target.closest('.leaflet-touch-drag, .encounter-canvas')) return;
+      for (let element = target; element && element !== document.body; element = element.parentElement) {
+        if (element.scrollTop > 0 && /^(auto|scroll|overlay)$/.test(getComputedStyle(element).overflowY)) return;
+      }
+      const { identifier, clientX, clientY } = event.touches[0];
+      start = { identifier, clientX, clientY };
+    }, { capture: true, passive: true });
+
+    // Safari can refresh the page even when CSS disables overscroll.
+    document.addEventListener('touchmove', event => {
+      if (!start || event.touches.length !== 1 || window.scrollY > 0) return;
+      const touch = event.touches[0];
+      if (touch.identifier !== start.identifier || !event.cancelable) return;
+      if (touch.clientY - start.clientY > Math.abs(touch.clientX - start.clientX)) event.preventDefault();
+    }, { passive: false });
+  }
+
   function bindMenu() {
     mobileHomeMenu.addEventListener('click', event => {
       if (!event.target.closest('button')) return;
@@ -144,6 +169,6 @@ export function createNavigation(app) {
   }
 
   return {
-    showView, openDialog, closeDialog, renderMap, bindMenu, bindDialogFocus, bindDialogClosing
+    showView, openDialog, closeDialog, renderMap, bindMenu, bindPullToRefreshGuard, bindDialogFocus, bindDialogClosing
   };
 }
