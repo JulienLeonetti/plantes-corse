@@ -40,4 +40,78 @@ body.is-map .home-return{background:var(--forest)}
 .carto-snow{fill:none;stroke:var(--cream);stroke-width:3}
 .carto-waves svg{stroke:var(--mer);stroke-width:2.5}
 .carto-wave{fill:none}
-.map-plant-popup .popup-title{font-family:var(--font-display);font-weight:400}
+#map .map-plant-popup .leaflet-popup-content-wrapper {
+  padding: 0;
+  background: var(--cream);
+  box-shadow: none !important;
+  border-radius: 30px !important;
+}
+#map .map-plant-popup .leaflet-popup-content {
+  width: auto !important;
+  margin: 0;
+}
+#map .map-plant-popup .leaflet-popup-tip {
+  background: var(--discovery-accent, var(--cream));
+}
+#map .map-plant-popup .plant-card--map {
+  width: min(380px, calc(100vw - 28px));
+}
+#map .map-plant-popup .plant-card-content {
+  max-height: min(350px, 58dvh);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+#map .map-plant-popup .plant-card-media { aspect-ratio: 2 / 1; max-height: 132px; }
+#map .map-plant-popup .plant-card-body { padding: clamp(9px, 2vw, 14px); }
+#map .map-plant-popup h2 { margin: 0 0 4px; }
+#map .map-plant-popup .plant-card--map:not(:has(.plant-card-media)) h2 { padding-right: 44px; }
+#map .map-plant-popup :is(.map-discovery-date, .map-discovery-location) {
+  display: block;
+  margin: 0;
+  color: var(--forest);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+#map .map-plant-popup .map-discovery-location { display: flex; align-items: center; gap: 5px; }
+#map .map-plant-popup .map-discovery-location .lucide { flex: none; width: 15px; height: 15px; }
+#map .map-plant-popup .map-discovery-open {
+  width: 100%;
+  min-height: 44px;
+  background: var(--yellow);
+  font-weight: 800;
+}
+#map .map-plant-popup .leaflet-popup-close-button {
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--forest);
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--forest);
+  font-size: 24px;
+}
+#map .map-plant-popup .leaflet-popup-close-button:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  #map .map-plant-popup .map-discovery-open:hover { background: var(--yellow-hover); }
+}
+@media (max-width: 699px) {
+  #map .map-plant-popup .plant-card--map { width: min(320px, calc(100vw - 28px)); }
+  #map .map-plant-popup .plant-card-media { max-height: 110px; }
+}
+
+#map .leaflet-control-attribution {
+  max-width: calc(100vw - 72px);
+  margin: max(12px, env(safe-area-inset-top)) 0 0 max(12px, env(safe-area-inset-left));
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--cream);
+  color: var(--forest);
+  font-size: .6875rem;
+  line-height: 1.45;
+}

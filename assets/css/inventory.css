@@ -1,6 +1,6 @@
 /* Herbier : le même vert, la même fleur et des photographies personnelles. */
 #view-plantes{padding-top:8px;min-width:0;color:var(--cream)}
-#view-plantes .inventory-heading{position:relative;isolation:isolate;margin:0 0 32px;padding:8px 0 30px;border-bottom:1px solid color-mix(in srgb,var(--cream) 24%,transparent)}
+#view-plantes .inventory-heading{position:relative;isolation:isolate;overflow-x:clip;margin:0 0 32px;padding:8px 0 30px;border-bottom:1px solid color-mix(in srgb,var(--cream) 24%,transparent)}
 #view-plantes .inventory-heading::after {
   content: "";
   position: absolute;
@@ -29,11 +29,21 @@
 @media (hover: hover){#view-plantes .inventory-toolbar .button:hover{background:var(--yellow-hover);border-color:var(--yellow-hover)}}
 #view-plantes .inventory-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: clamp(18px, 3vw, 32px);
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 640px;
+  margin-inline: auto;
+  gap: clamp(12px, 2.6vw, 24px);
   align-items: stretch;
+  justify-content: center;
 }
-.plant-card:is(.plant-card--small, .plant-card--large) {
+@media (min-width: 360px) {
+  #view-plantes .inventory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  #view-plantes .inventory-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 960px; }
+  #view-plantes .inventory-grid[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 640px; }
+}
+.plant-card:is(.plant-card--small, .plant-card--large, .plant-card--map) {
   --plant-card-title-size: clamp(1.45rem, 2.4vw, 1.95rem);
   display: flex;
   flex-direction: column;
@@ -41,17 +51,21 @@
   min-width: 0;
   padding: 2px;
   overflow: hidden;
-  border: 8px solid var(--yellow);
+  border: 8px solid var(--discovery-accent, var(--yellow));
   border-radius: 30px;
   background: var(--cream);
   color: var(--forest);
   box-shadow: inset 0 0 0 2px var(--forest), var(--card-shadow);
 }
-#view-plantes .plant-card--small {
+#view-plantes .plant-card--small { width: auto; }
+#view-plantes .inventory-grid[data-count="1"] > .plant-card--small {
+  grid-column: 1 / -1;
   justify-self: center;
-  width: min(80%, 460px);
+  width: min(100%, 320px);
 }
-#view-plantes .inventory-grid[data-count="1"] > .plant-card--small { grid-column: 1 / -1; }
+@media (max-width: 359px) {
+  #view-plantes .plant-card--small { justify-self: center; width: min(80%, 320px); }
+}
 .plant-card .plant-card-content {
   display: flex;
   flex: 1;
@@ -105,7 +119,7 @@
   padding: 4px 7px;
   border: 1px solid var(--forest);
   border-radius: 999px;
-  background: var(--yellow);
+  background: var(--discovery-accent, var(--yellow));
   color: var(--forest);
   font-size: .75rem;
   font-weight: 800;
@@ -132,7 +146,20 @@
   white-space: normal;
 }
 .plant-card .plant-card-actions button:focus-visible { outline: 2px solid var(--forest); outline-offset: 3px; }
+#view-plantes .plant-card--small .plant-card-media { aspect-ratio: 16 / 10; }
+#view-plantes .plant-card--small .plant-card-body { padding: clamp(9px, 1.8vw, 13px); }
+#view-plantes .plant-card--small .plant-card-actions { gap: 6px; margin-top: 8px; }
+#view-plantes .plant-card--small .plant-card-actions button { padding-inline: 8px; }
 .plant-card--small .plant-card-actions .plant-card-open { background: var(--forest); color: var(--cream); }
+@media (360px <= width < 560px) {
+  #view-plantes .plant-card--small .plant-card-media { aspect-ratio: 16 / 9; }
+  #view-plantes .plant-card--small .plant-card-body { padding: 8px; }
+  #view-plantes .plant-card--small .plant-card-body h2 { font-size: clamp(1.125rem, 4.7vw, 1.4rem); }
+  #view-plantes .plant-card--small .plant-card-stickers { inset: 5px 5px auto; }
+  #view-plantes .plant-card--small .latest-label { padding: 3px 5px; font-size: .6875rem; }
+  #view-plantes .plant-card--small .plant-card-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  #view-plantes .plant-card--small .plant-card-actions button { justify-content: center; }
+}
 @media (max-width: 1023px) {
   #view-plantes .inventory-grid[data-count]:not([data-count="0"]) { padding-bottom: var(--mobile-nav-space); }
 }

@@ -5,8 +5,9 @@ Il ne reprend pas un thème de fond de carte existant. Les noms des communes uti
 More Sugar dans des repères HTML. La vue d'ensemble possède un contour généralisé
 et arrondi, des vagues et des symboles SVG originaux pour les forêts et montagnes.
 Ces symboles évoquent Aïtone, l'Ospedale, Monte Cinto et Bavella ; ils ne représentent
-pas des découvertes enregistrées. À partir du niveau 10 de Leaflet, le contour précis,
-les routes et les sentiers remplacent la vue illustrée. Les contrôles restent en DM Sans.
+pas des découvertes enregistrées. Les routes principales sont visibles dès la vue
+d’ensemble sous le contour illustré. Le zoom fait apparaître le contour précis,
+les petites routes, les sentiers et les bâtiments selon le niveau de détail disponible.
 
 - **Fond vectoriel** : [OpenFreeMap](https://openfreemap.org/), données
   [OpenMapTiles](https://openmaptiles.org/) / [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL.

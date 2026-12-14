@@ -2,9 +2,11 @@ import { createIcon, el, renderIcons } from './ui.js';
 
 export function createNavigation(app) {
   const { state } = app;
-  const { authDialog, guidedDialog, mobileHomeMenu, mobileHomeMenuToggle, resultDialog, scanDialog, views } = app.elements;
+  const { authDialog, guidedDialog, topMenu, topMenuToggle, resultDialog, scanDialog, views } = app.elements;
 
   function showView(name) {
+    if (name === 'scanner') topMenu.querySelector('[data-home]').setAttribute('aria-current', 'page');
+    else topMenu.querySelector('[data-home]').removeAttribute('aria-current');
     Object.entries(views).forEach(([key, view]) => { view.hidden = key !== name; });
     document.body.classList.toggle('is-home', name === 'scanner');
     document.body.classList.toggle('is-map', name === 'carte');
@@ -27,6 +29,7 @@ export function createNavigation(app) {
   const discoveryBackground = document.querySelectorAll('.app-shell, .bottom-nav');
 
   function openDialog(dialog) {
+    closeTopMenu();
     if (state.activeDialog && state.activeDialog !== dialog) {
       const transferCamera = state.activeDialog === scanDialog && dialog === resultDialog &&
         state.photo?.source === 'camera' && Boolean(state.cameraStream);
@@ -40,7 +43,7 @@ export function createNavigation(app) {
       dialog.querySelector('.discovery-content').scrollTop = 0;
     }
     const first = dialog === authDialog ? el('auth-title') : dialog === scanDialog
-      ? [el('app-home'), mobileHomeMenuToggle].find(control => control.getClientRects().length)
+      ? topMenuToggle
       : dialog.querySelector('button');
     if (first) first.focus();
   }
@@ -129,14 +132,56 @@ export function createNavigation(app) {
     }, { passive: false });
   }
 
+  const topMenuPanel = el('top-menu-panel');
+  const topMenuBackdrop = el('top-menu-backdrop');
+  let inertMenuBackground = [];
+
+  function openTopMenu() {
+    inertMenuBackground = [...document.querySelectorAll('.app-shell > main, .home-navigation, .bottom-nav, #scan-dialog')]
+      .filter(element => !element.inert);
+    inertMenuBackground.forEach(element => { element.inert = true; });
+    topMenu.setAttribute('role', 'dialog');
+    topMenu.setAttribute('aria-modal', 'true');
+    topMenu.setAttribute('aria-label', 'Menu de navigation');
+    document.body.classList.add('top-menu-open');
+    topMenuPanel.hidden = topMenuBackdrop.hidden = false;
+    topMenuToggle.setAttribute('aria-expanded', 'true');
+    topMenuToggle.setAttribute('aria-label', 'Fermer le menu');
+    topMenuPanel.querySelector('button').focus({ preventScroll: true });
+  }
+
+  function closeTopMenu() {
+    if (topMenuPanel.hidden) return;
+    topMenuPanel.hidden = topMenuBackdrop.hidden = true;
+    inertMenuBackground.forEach(element => { element.inert = false; });
+    inertMenuBackground = [];
+    topMenu.removeAttribute('role');
+    topMenu.removeAttribute('aria-modal');
+    topMenu.removeAttribute('aria-label');
+    document.body.classList.remove('top-menu-open');
+    topMenuToggle.setAttribute('aria-expanded', 'false');
+    topMenuToggle.setAttribute('aria-label', 'Ouvrir le menu');
+    topMenuToggle.focus({ preventScroll: true });
+  }
+
   function bindMenu() {
-    mobileHomeMenu.addEventListener('click', event => {
-      if (!event.target.closest('button')) return;
-      mobileHomeMenu.open = false;
-      mobileHomeMenuToggle.focus();
+    topMenuToggle.addEventListener('click', () => {
+      if (topMenuPanel.hidden) openTopMenu();
+      else closeTopMenu();
+    });
+    topMenuBackdrop.addEventListener('click', closeTopMenu);
+    topMenuPanel.addEventListener('click', event => {
+      if (event.target.closest('button')) closeTopMenu();
     }, true);
-    document.addEventListener('click', event => {
-      if (mobileHomeMenu.open && !mobileHomeMenu.contains(event.target)) mobileHomeMenu.open = false;
+    topMenu.addEventListener('keydown', event => {
+      if (event.key !== 'Tab' || topMenuPanel.hidden) return;
+      const controls = [...topMenu.querySelectorAll('button:enabled, summary, a[href]')]
+        .filter(control => control.getClientRects().length &&
+          (!control.closest('details:not([open])') || control.matches('summary')));
+      const first = controls[0], last = controls.at(-1);
+      if (event.target !== (event.shiftKey ? first : last)) return;
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
     });
     document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
       const view = button.dataset.view;
@@ -173,9 +218,8 @@ export function createNavigation(app) {
     }));
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
-      if ((!state.activeDialog || state.activeDialog === scanDialog) && mobileHomeMenu.open) {
-        mobileHomeMenu.open = false;
-        mobileHomeMenuToggle.focus();
+      if (!topMenuPanel.hidden) {
+        closeTopMenu();
         return;
       }
       if (state.activeDialog) closeDialog(state.activeDialog);

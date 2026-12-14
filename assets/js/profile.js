@@ -1,24 +1,14 @@
-import { el, setButtonContent } from './ui.js';
+import { el } from './ui.js';
 
 export function createProfile(app) {
   const { state } = app;
-  const { mobileHomeAccount, mobileHomeMenu, mobileHomeMenuToggle } = app.elements;
 
   function updateAccountButtons() {
     const connected = state.mode === 'account' && Boolean(state.user);
     document.body.classList.toggle('is-guest', !state.mode);
     document.body.classList.toggle('is-connected', connected);
-    if (connected) {
-      mobileHomeMenu.open = false;
-      if (state.authReturnFocus === mobileHomeMenuToggle) state.authReturnFocus = document.querySelector('.mobile-account-link');
-    }
-    const [label, icon] = connected ? ['Mon compte', 'user-round'] : ['Connexion', 'log-in'];
-    document.querySelectorAll('[data-account]').forEach(button => {
-      const accountEntry = button === mobileHomeAccount && !connected;
-      const buttonLabel = accountEntry ? 'Se connecter' : label;
-      setButtonContent(button, buttonLabel, accountEntry ? 'log-in' : icon);
-      button.setAttribute('aria-label', connected ? 'Mon compte, connecté' : buttonLabel);
-    });
+    el('top-menu-profile').setAttribute('aria-label', connected ? 'Mon profil, connecté' : 'Mon profil');
+    el('top-menu-signout').hidden = !connected;
   }
 
   function openAccount() {
@@ -42,6 +32,11 @@ export function createProfile(app) {
 
   function bindSignOut() {
     el('account-signout').addEventListener('click', app.auth.signOutFromAccount);
+    el('top-menu-signout').addEventListener('click', () => {
+      if (state.mode !== 'account' || !state.user) return;
+      openAccount();
+      app.auth.signOutFromAccount();
+    });
   }
 
   return {

@@ -36,23 +36,26 @@
 <body class="is-home is-guest is-starting">
   <div class="app-shell">
     <header class="app-header">
-      <button id="app-home" class="home-return" type="button" data-home aria-label="Accueil"><i data-lucide="house" aria-hidden="true"></i><span>Accueil</span></button>
       <nav id="home-navigation" class="home-navigation" aria-label="Navigation principale sur ordinateur">
         <button type="button" data-view="plantes">Mon herbier</button>
         <button type="button" data-view="scanner" class="is-active" aria-current="page"><i data-lucide="scan-line" aria-hidden="true"></i>Scanner</button>
         <button type="button" data-view="carte">La carte</button>
-        <button type="button" data-account><i data-lucide="log-in" aria-hidden="true"></i><span>Connexion</span></button>
       </nav>
-      <details id="mobile-home-menu" class="mobile-home-menu">
-        <summary aria-label="Menu">
-          <span class="mobile-home-menu-icon" aria-hidden="true"><span></span><span></span></span>
-        </summary>
-        <nav class="mobile-home-menu-panel" aria-label="Menu invité">
-          <button type="button" data-home><i data-lucide="house" aria-hidden="true"></i><span>Accueil</span></button>
-          <button id="mobile-home-account" type="button" data-account><i data-lucide="log-in" aria-hidden="true"></i><span>Se connecter</span></button>
+      <div id="top-menu" class="top-menu">
+        <div id="top-menu-backdrop" class="top-menu-backdrop" aria-hidden="true" hidden></div>
+        <button id="top-menu-toggle" class="top-menu-toggle" type="button" aria-label="Ouvrir le menu" aria-controls="top-menu-panel" aria-expanded="false">
+          <span class="top-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+        <nav id="top-menu-panel" class="top-menu-panel" aria-label="Menu de navigation" hidden>
+          <div class="top-menu-session">
+            <i data-lucide="sprout" aria-hidden="true"></i>
+            <div class="top-menu-session-guest"><strong>Invité</strong><small>Sur cet appareil</small></div>
+          </div>
+          <button type="button" data-home aria-current="page"><i data-lucide="house" aria-hidden="true"></i><span>Accueil</span></button>
+          <button id="top-menu-profile" type="button" data-account><i data-lucide="user-round" aria-hidden="true"></i><span>Mon profil</span></button>
+          <button id="top-menu-signout" type="button" hidden><i data-lucide="log-out" aria-hidden="true"></i><span>Déconnexion</span></button>
         </nav>
-      </details>
-      <button class="mobile-account-link" type="button" data-account><i data-lucide="log-in" aria-hidden="true"></i><span>Connexion</span></button>
+      </div>
     </header>
 
     <main>

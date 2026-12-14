@@ -1,5 +1,11 @@
 import { createIcon, el, renderIcons } from './ui.js';
 
+const discoveryAccents = ['#E98B3A', '#A966E8', '#5FADE0', '#69C979'];
+
+function getDiscoveryAccent(index) {
+  return discoveryAccents[index % discoveryAccents.length];
+}
+
 export function createInventory(app) {
   const { state } = app;
   const { authDialog, guidedDialog, guidedOptions, guidedToggle, views } = app.elements;
@@ -154,20 +160,26 @@ export function createInventory(app) {
     app.encounter.showResult({ id: 'guided-' + plant.scientific_name, plant, photoUrl: '', date: null, position: null, demo: state.mode !== 'account' }, 'Recherche guidée', { kind: 'guided' });
   }
 
-  function latestDiscovery() {
-    return state.discoveries.reduce((latest, row) =>
-      !latest || new Date(row.date) > new Date(latest.date) ? row : latest, null);
+  function orderedDiscoveries() {
+    return [...state.discoveries].sort((a, b) => {
+      const byDate = (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0);
+      return byDate || String(b.id).localeCompare(String(a.id));
+    });
   }
 
   async function openDiscovery(id, confirmDelete = false, trigger = document.activeElement) {
-    const row = state.discoveries.find(item => item.id === id);
-    if (!row || state.deletingDiscovery) return;
+    const discoveries = orderedDiscoveries();
+    const index = discoveries.findIndex(item => item.id === id);
+    if (index < 0 || state.deletingDiscovery) return;
+    const row = discoveries[index];
+    const recencyIndex = discoveries.length - 1 - index;
     state.discoveryReturnFocus = trigger;
     state.selectedDiscovery = row;
     el('delete-confirmation').hidden = true; el('detail-retry-cleanup').hidden = true;
     el('discovery-delete').hidden = false; el('discovery-talk').disabled = false;
     el('discovery-title').textContent = row.plant.common_name;
-    el('discovery-latest').hidden = row !== latestDiscovery();
+    el('discovery-latest').hidden = recencyIndex !== 0;
+    el('discovery-dialog').querySelector('.plant-card--large').style.setProperty('--discovery-accent', getDiscoveryAccent(recencyIndex));
     el('discovery-latin').textContent = row.plant.scientific_name;
     el('discovery-date').dateTime = row.date; el('discovery-date').textContent = formatDate(row.date);
     el('discovery-location').textContent = formatLocation(row.position);
@@ -274,29 +286,45 @@ export function createInventory(app) {
     finally { state.deletingDiscovery = false; el('confirm-delete').disabled = false; el('cancel-delete').disabled = false; el('discovery-talk').disabled = !state.selectedDiscovery; }
   }
 
+  function countSpecies(discoveries) {
+    const normalizeName = name => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const species = discoveries.map(row => ({
+      id: row.plant.id || row.plantId,
+      scientificName: normalizeName(row.plant.scientific_name),
+      commonName: normalizeName(row.plant.common_name)
+    }));
+    const namesById = new Map(species.filter(plant => plant.id && plant.scientificName)
+      .map(plant => [plant.id, plant.scientificName]));
+    return new Set(species.map(plant =>
+      plant.scientificName || namesById.get(plant.id) || (plant.id ? 'id:' + plant.id : plant.commonName)
+    ).filter(Boolean)).size;
+  }
+
   function renderInventory() {
     app.profile.renderAccountStats();
     const list = el('inventory-list'); list.replaceChildren();
-    list.dataset.count = state.discoveries.length;
-    el('inventory-empty').hidden = state.discoveries.length > 0;
-    const count = document.createElement('span'); count.className = 'inventory-count-value'; count.textContent = state.discoveries.length;
-    const countLabel = document.createElement('span'); countLabel.className = 'inventory-count-label'; countLabel.textContent = state.discoveries.length > 1 ? ' observations' : ' observation';
+    const discoveries = orderedDiscoveries();
+    list.dataset.count = discoveries.length;
+    el('inventory-empty').hidden = discoveries.length > 0;
+    const count = document.createElement('span'); count.className = 'inventory-count-value'; count.textContent = discoveries.length;
+    const countLabel = document.createElement('span'); countLabel.className = 'inventory-count-label'; countLabel.textContent = discoveries.length > 1 ? ' observations' : ' observation';
     el('inventory-count').replaceChildren(count, countLabel);
-    const speciesCount = new Set(state.discoveries.map(row => String(row.plant.scientific_name || row.plantId || row.plant.id || row.plant.common_name).trim().toLowerCase())).size;
+    const speciesCount = countSpecies(discoveries);
     el('inventory-species').textContent = speciesCount + (speciesCount > 1 ? ' espèces différentes' : ' espèce différente');
     renderPhotoCleanup();
-    const latest = latestDiscovery();
-    state.discoveries.forEach(row => {
+    const cards = discoveries.map((row, index) => {
+      const recencyIndex = discoveries.length - 1 - index;
       const card = document.createElement('article'); card.className = 'plant-card plant-card--small';
+      card.style.setProperty('--discovery-accent', getDiscoveryAccent(recencyIndex));
       const content = document.createElement('div'); content.className = 'plant-card-content';
       const media = document.createElement('div'); media.className = 'plant-card-media';
       const image = document.createElement('img'); image.className = 'plant-card-photo';
       if (row.photoUrl) image.src = row.photoUrl;
       image.alt = row.photoUrl ? 'Votre photo de ' + row.plant.common_name : 'Photo indisponible';
-      image.loading = row === latest ? 'eager' : 'lazy'; image.decoding = 'async';
+      image.loading = recencyIndex === 0 ? 'eager' : 'lazy'; image.decoding = 'async';
       media.append(image);
       const body = document.createElement('div'); body.className = 'plant-card-body';
-      if (row === latest) {
+      if (recencyIndex === 0) {
         const stickers = document.createElement('div'); stickers.className = 'plant-card-stickers';
         const label = document.createElement('span'); label.className = 'latest-label'; label.textContent = 'Dernière découverte';
         stickers.append(label); media.append(stickers);
@@ -313,14 +341,20 @@ export function createInventory(app) {
       deleteButton.setAttribute('aria-label', 'Supprimer la découverte de ' + row.plant.common_name + ', ' + formatDate(row.date));
       deleteButton.addEventListener('click', () => openDiscovery(row.id, true, deleteButton));
       actions.append(openButton, deleteButton); body.append(actions); renderIcons(actions);
-      content.append(media, body); card.append(content); list.append(card);
+      content.append(media, body); card.append(content);
+      return card;
     });
+    list.append(...cards);
   }
 
   function mapPoints() {
-    return state.discoveries.filter(row => row.position && row.position.lat != null && row.position.lng != null &&
-      Number.isFinite(Number(row.position.lat)) && Number.isFinite(Number(row.position.lng)) &&
-      Math.abs(Number(row.position.lat)) <= 90 && Math.abs(Number(row.position.lng)) <= 180);
+    return orderedDiscoveries()
+      .map((row, index, discoveries) => ({
+        ...row, number: index + 1, accent: getDiscoveryAccent(discoveries.length - 1 - index)
+      }))
+      .filter(row => row.position && row.position.lat != null && row.position.lng != null &&
+        Number.isFinite(Number(row.position.lat)) && Number.isFinite(Number(row.position.lng)) &&
+        Math.abs(Number(row.position.lat)) <= 90 && Math.abs(Number(row.position.lng)) <= 180);
   }
 
   function bindGuidedSearch() {

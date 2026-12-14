@@ -12,16 +12,15 @@ const scanDialog = el('scan-dialog');
 const resultDialog = el('result-dialog');
 const authDialog = el('auth-dialog');
 const captureDialog = scanDialog.querySelector('.capture-dialog');
-const mobileHomeMenu = el('mobile-home-menu');
-const mobileHomeMenuToggle = mobileHomeMenu.querySelector('summary');
-const mobileHomeAccount = el('mobile-home-account');
+const topMenu = el('top-menu');
+const topMenuToggle = el('top-menu-toggle');
 const guidedDialog = el('guided-dialog');
 const guidedToggle = el('guided-toggle');
 const guidedOptions = el('guided-options');
 const initialAuthHash = new URLSearchParams(location.hash.slice(1));
 const elements = {
-  views, scanDialog, resultDialog, authDialog, captureDialog, mobileHomeMenu,
-  mobileHomeMenuToggle, mobileHomeAccount, guidedDialog, guidedToggle, guidedOptions
+  views, scanDialog, resultDialog, authDialog, captureDialog, topMenu,
+  topMenuToggle, guidedDialog, guidedToggle, guidedOptions
 };
 
 const state = {

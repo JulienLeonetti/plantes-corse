@@ -45,7 +45,18 @@
   }
 
   function createStyle(contour) {
-    const cream = color('cream'), olive = color('olive'), forest = color('forest'), sea = color('ciel'), earth = color('terre'), sand = color('sable');
+    // Le navigateur sait résoudre color-mix(), contrairement au parseur du style vectoriel.
+    const sample = document.createElement('canvas');
+    sample.width = sample.height = 1;
+    const context = sample.getContext('2d', { willReadFrequently: true });
+    const vectorColor = name => {
+      context.fillStyle = color(name);
+      context.fillRect(0, 0, 1, 1);
+      const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+      return `rgb(${red}, ${green}, ${blue})`;
+    };
+    const cream = vectorColor('cream'), olive = vectorColor('olive'), forest = vectorColor('forest');
+    const sea = vectorColor('ciel'), earth = vectorColor('terre'), sand = vectorColor('sable');
     const layer = (id, type, sourceLayer, paint, extra = {}) => ({ id, type, source: 'nature', 'source-layer': sourceLayer, paint, ...extra });
     const roadWidth = (low, high) => ['interpolate', ['linear'], ['zoom'], 7, low, 16, high];
     const style = {
@@ -61,9 +72,9 @@
         layer('rivieres', 'line', 'waterway', { 'line-color': sea, 'line-width': roadWidth(.3, 2) }, { minzoom: 9 }),
         layer('villages', 'fill', 'landuse', { 'fill-color': sand, 'fill-opacity': .16 }, { minzoom: 10, filter: ['==', 'class', 'residential'] }),
         layer('batiments', 'fill', 'building', { 'fill-color': sand, 'fill-opacity': .5 }, { minzoom: 14 }),
-        layer('routes-bord', 'line', 'transportation', { 'line-color': cream, 'line-width': roadWidth(1.5, 8), 'line-opacity': .9 }, { filter: ['in', 'class', 'motorway', 'trunk', 'primary', 'secondary'], layout: { 'line-cap': 'round', 'line-join': 'round' } }),
-        layer('routes', 'line', 'transportation', { 'line-color': earth, 'line-width': roadWidth(.55, 3), 'line-opacity': .5 }, { filter: ['in', 'class', 'motorway', 'trunk', 'primary', 'secondary'], layout: { 'line-cap': 'round', 'line-join': 'round' } }),
-        layer('petites-routes', 'line', 'transportation', { 'line-color': cream, 'line-width': roadWidth(.3, 3) }, { minzoom: 10, filter: ['in', 'class', 'tertiary', 'minor', 'service'] }),
+        layer('routes-bord', 'line', 'transportation', { 'line-color': cream, 'line-width': roadWidth(1.8, 8), 'line-opacity': .9 }, { filter: ['in', 'class', 'motorway', 'trunk', 'primary', 'secondary'], layout: { 'line-cap': 'round', 'line-join': 'round' } }),
+        layer('routes', 'line', 'transportation', { 'line-color': earth, 'line-width': roadWidth(.8, 3), 'line-opacity': .68 }, { filter: ['in', 'class', 'motorway', 'trunk', 'primary', 'secondary'], layout: { 'line-cap': 'round', 'line-join': 'round' } }),
+        layer('petites-routes', 'line', 'transportation', { 'line-color': earth, 'line-width': roadWidth(.45, 1.8), 'line-opacity': .48 }, { minzoom: 9, filter: ['in', 'class', 'tertiary', 'minor', 'service'] }),
         layer('sentiers', 'line', 'transportation', { 'line-color': earth, 'line-width': 1, 'line-opacity': .65, 'line-dasharray': [2, 3] }, { minzoom: 12, filter: ['in', 'class', 'path', 'track'] }),
         layer('rails', 'line', 'transportation', { 'line-color': forest, 'line-opacity': .35, 'line-width': 1, 'line-dasharray': [2, 4] }, { minzoom: 10, filter: ['==', 'class', 'rail'] })
       ]
@@ -76,19 +87,17 @@
         { ...softenContour(contour), properties: { overview: true } }
       ] } };
       style.sources.sea = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], ...polygons.map(polygon => polygon[0])] } } };
-      style.layers.push(
-        { id: 'autour-de-la-corse', type: 'fill', source: 'sea', paint: { 'fill-color': sea } },
-        { id: 'cote-corse', type: 'line', source: 'island', filter: ['==', 'overview', false], paint: { 'line-color': olive, 'line-width': .8, 'line-opacity': .65 } }
-      );
-      // La vue d'ensemble se lit comme une illustration. Les détails réels
-      // (routes, bâtiments, sentiers) prennent le relais quand on zoome.
-      style.layers.forEach(item => { if (item.type !== 'background') item.minzoom = Math.max(9, item.minzoom || 0); });
+      // Les aplats restent sous les tuiles ; le contour reste au-dessus du fond.
       style.layers[0].paint['background-color'] = sea;
       style.layers.splice(1, 0,
         { id: 'halo-ile', type: 'line', source: 'island', filter: ['==', 'overview', true], maxzoom: 9, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cream, 'line-width': 13, 'line-opacity': .4 } },
         { id: 'ile-illustree', type: 'fill', source: 'island', filter: ['==', 'overview', true], maxzoom: 9, paint: { 'fill-color': cream } },
-        { id: 'contour-dessine', type: 'line', source: 'island', filter: ['==', 'overview', true], maxzoom: 9, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': forest, 'line-width': 2.7 } },
         { id: 'terre-detail', type: 'fill', source: 'island', filter: ['==', 'overview', false], minzoom: 9, paint: { 'fill-color': cream } }
+      );
+      style.layers.push(
+        { id: 'autour-de-la-corse', type: 'fill', source: 'sea', paint: { 'fill-color': sea } },
+        { id: 'contour-dessine', type: 'line', source: 'island', filter: ['==', 'overview', true], maxzoom: 9, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': forest, 'line-width': 2.7 } },
+        { id: 'cote-corse', type: 'line', source: 'island', filter: ['==', 'overview', false], minzoom: 9, paint: { 'line-color': olive, 'line-width': .8, 'line-opacity': .65 } }
       );
     }
     return style;
@@ -157,6 +166,11 @@
   async function addTo(map) {
     if (maps.has(map)) return;
     maps.set(map, true); addIllustrations(map); addLabels(map);
+    const vectorPane = map.createPane('botanical-basemap');
+    vectorPane.style.zIndex = '250';
+    vectorPane.style.pointerEvents = 'none';
+    const credits = L.control.attribution({ position: 'topleft', prefix: false }).addTo(map);
+    credits.addAttribution('&copy; IGN');
     // Le contour local donne immédiatement une vraie carte, même sans WebGL.
     const fallback = L.layerGroup().addTo(map);
     let vectorReady = false;
@@ -171,13 +185,14 @@
     try {
       await loadLibraries();
       const geometry = await contour;
-      layer = L.maplibreGL({ style: createStyle(geometry), interactive: false, attributionControl: false, padding: .1 }).addTo(map);
+      layer = L.maplibreGL({ style: createStyle(geometry), pane: 'botanical-basemap', interactive: false, attributionControl: false, padding: .1 }).addTo(map);
       const vectorMap = layer.getMaplibreMap();
       vectorMap.on('idle', () => {
-        const overview = vectorMap.getZoom() < 9 && vectorMap.isSourceLoaded('island');
-        if (!overview && !vectorMap.isSourceLoaded('nature')) return;
-        if (!vectorReady && !vectorMap.queryRenderedFeatures({ layers: ['ile-illustree', 'mer', 'maquis', 'routes'] }).length) return;
-        vectorReady = true; fallback.remove();
+        if (vectorReady || !vectorMap.isSourceLoaded('nature')) return;
+        if (!vectorMap.queryRenderedFeatures({ layers: ['mer', 'maquis', 'routes'] }).length) return;
+        vectorReady = true;
+        credits.addAttribution('&copy; OpenMapTiles &middot; &copy; OpenStreetMap (ODbL)');
+        fallback.remove();
       });
       await contour;
     } catch (error) {
@@ -186,15 +201,65 @@
       }
     }
   }
-  const discoveryMarkerColors = ['#E98B3A', '#A966E8', '#5FADE0', '#69C979'];
+  function discoveryMarkerOffsets(points) {
+    const groups = new Map();
+    for (const point of points) {
+      const key = Number(point.position.lat) + ',' + Number(point.position.lng);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(point);
+    }
 
-  function getDiscoveryMarkerColor(index) {
-    return discoveryMarkerColors[index % discoveryMarkerColors.length];
+    const offsets = new Map();
+    const spacing = 48;
+    for (const group of groups.values()) {
+      const columns = Math.min(group.length, 3);
+      const rows = Math.ceil(group.length / columns);
+      group.forEach((point, index) => {
+        const row = Math.floor(index / columns);
+        const rowSize = Math.min(columns, group.length - row * columns);
+        offsets.set(point.id, [
+          (index % columns - (rowSize - 1) / 2) * spacing,
+          (row - (rows - 1) / 2) * spacing
+        ]);
+      });
+    }
+    return offsets;
   }
+
   function createDiscoveryMap({ view, message, getPoints, formatDate, formatLocation, createIcon, renderIcons, openDiscovery }) {
     const mapWheelZoom = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
     let map = null;
     let markers = null;
+    function createDiscoveryPopup(row, marker) {
+      const card = document.createElement('article');
+      card.className = 'plant-card plant-card--map';
+      card.style.setProperty('--discovery-accent', row.accent);
+      const content = document.createElement('div'); content.className = 'plant-card-content';
+      if (row.photoUrl) {
+        const media = document.createElement('div'); media.className = 'plant-card-media';
+        const image = document.createElement('img'); image.className = 'plant-card-photo';
+        image.src = row.photoUrl; image.alt = 'Photo de ' + row.plant.common_name;
+        media.append(image); content.append(media);
+      }
+      const body = document.createElement('div'); body.className = 'plant-card-body';
+      const name = document.createElement('h2'); name.textContent = row.plant.common_name;
+      const date = document.createElement('time'); date.className = 'map-discovery-date';
+      date.dateTime = row.date; date.textContent = formatDate(row.date);
+      const location = document.createElement('p'); location.className = 'map-discovery-location';
+      location.append(createIcon('map-pin'), document.createTextNode(formatLocation(row.position)));
+      const actions = document.createElement('div'); actions.className = 'plant-card-actions';
+      const open = document.createElement('button'); open.type = 'button';
+      open.className = 'map-discovery-open'; open.textContent = 'Voir cette découverte';
+      open.addEventListener('click', () => {
+        const trigger = marker.getElement();
+        marker.closePopup();
+        openDiscovery(row.id, false, trigger);
+      });
+      actions.append(open);
+      body.append(name, date, location, actions); content.append(body); card.append(content);
+      renderIcons(location);
+      return card;
+    }
 
     function fitDiscoveriesOnMap(points) {
       const mobile = window.matchMedia('(max-width: 1023px)').matches;
@@ -232,23 +297,26 @@
       const points = getPoints();
       const mobile = window.matchMedia('(max-width: 1023px)').matches;
       markers.clearLayers();
-      points.forEach((row, index) => {
-        const popup = document.createElement('div');
-        if (row.photoUrl) { const image = document.createElement('img'); image.className = 'popup-photo'; image.src = row.photoUrl; image.alt = ''; popup.append(image); }
-        const name = document.createElement('div'); name.className = 'popup-title'; name.textContent = row.plant.common_name;
-        const date = document.createElement('div'); date.className = 'popup-meta'; date.textContent = formatDate(row.date);
-        const location = document.createElement('div'); location.className = 'popup-meta popup-location'; location.append(createIcon('map-pin'), document.createTextNode(formatLocation(row.position))); renderIcons(location);
-        popup.append(name, date, location);
-        const open = document.createElement('button'); open.type = 'button'; open.className = 'map-popup-open'; open.textContent = 'Voir cette découverte';
-        open.addEventListener('click', () => openDiscovery(row.id)); popup.append(open);
-        const flower = `<span class="map-marker-flower" aria-hidden="true" style="--discovery-petal-color: ${getDiscoveryMarkerColor(index)}"></span>`;
-        const number = `<span class="map-marker-number">${index + 1}</span>`;
-        const icon = L.divIcon({ className: 'map-plant-marker', html: flower + number, iconSize: [46, 46], iconAnchor: [23, 23], popupAnchor: [0, -22] });
-        L.marker([Number(row.position.lat), Number(row.position.lng)], {
+      const offsets = discoveryMarkerOffsets(points);
+      points.forEach(row => {
+        const flower = `<span class="map-marker-flower" aria-hidden="true" style="--discovery-petal-color: ${row.accent}"></span>`;
+        const number = `<span class="map-marker-number">${row.number}</span>`;
+        const [offsetX, offsetY] = offsets.get(row.id);
+        const icon = L.divIcon({
+          className: 'map-plant-marker', html: flower + number, iconSize: [46, 46],
+          iconAnchor: [23 - offsetX, 23 - offsetY], popupAnchor: [offsetX, offsetY - 22]
+        });
+        const marker = L.marker([Number(row.position.lat), Number(row.position.lng)], {
           icon, title: row.plant.common_name, riseOnHover: true
-        }).bindPopup(popup, {
-          className: 'map-plant-popup', maxWidth: 250,
-          autoPanPaddingTopLeft: [12, mobile ? 64 : 86], autoPanPaddingBottomRight: [12, mobile ? 100 : 12]
+        });
+        marker.bindPopup(createDiscoveryPopup(row, marker), {
+          className: 'map-plant-popup', maxWidth: 380,
+          autoPanPaddingTopLeft: [12, mobile ? 48 : 68],
+          autoPanPaddingBottomRight: [12, mobile ? 90 : 12]
+        }).on('popupopen', event => {
+          const popup = event.popup.getElement();
+          popup.style.setProperty('--discovery-accent', row.accent);
+          popup.querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', 'Fermer les détails de la découverte');
         }).addTo(markers);
       });
       if (!view.hidden) {

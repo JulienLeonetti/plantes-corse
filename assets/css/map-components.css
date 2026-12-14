@@ -79,16 +79,7 @@
 .map-marker-flower{position:absolute;inset:0}
 .map-marker-number{position:absolute;inset:14px;display:grid;place-items:center;border-radius:50%;background:var(--cream);color:var(--terre);font-family:var(--font-body);font-size:max(var(--mobile-label-min,0px),11px);line-height:1}
 .map-plant-marker:focus-visible{outline:3px solid var(--olive);outline-offset:5px;border-radius:50%}
-.map-plant-popup .leaflet-popup-content-wrapper{border:1.5px solid var(--olive);border-radius:20px;background:var(--map-paper);color:var(--map-green);box-shadow:3px 4px 0 color-mix(in srgb,var(--olive) 20.0%,transparent)}
-.map-plant-popup .leaflet-popup-tip{background:var(--map-paper)}
-.map-plant-popup .leaflet-popup-content{margin:16px;min-width:170px;font-family:var(--font-body)}
-.map-plant-popup .popup-photo{display:block;max-width:100%;width:210px;height:135px;object-fit:cover;border-radius:12px;margin:0 0 14px}
-.map-plant-popup .popup-title{font-family:var(--font-body);font-size:19px;font-weight:500;line-height:1.4;color:var(--map-green);margin-bottom:8px;overflow-wrap:anywhere}
-.map-plant-popup .popup-meta{font-size:max(var(--mobile-label-min,0px),10px);line-height:1.7;color:var(--terre);margin-top:4px}
-.map-popup-open{display:block;width:100%;min-height:44px;margin-top:13px;border:0;border-radius:12px;background:var(--olive);color:var(--cream);font-size:max(var(--mobile-label-min,0px),11px);font-weight:700}
-@media (hover: hover){.map-popup-open:hover{background:var(--olive)}}
-#map .map-plant-popup .leaflet-popup-close-button{top:5px;right:5px;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;background:var(--map-paper);color:var(--map-green);font-size:22px}
-@media(min-width:1600px){#view-carte .map-layout{grid-template-columns:minmax(0,1fr) 330px}#view-carte #map{height:630px}.map-discoveries{max-height:330px}#view-carte .map-side{padding:32px 20px 15px 30px}}
+undefined@media(min-width:1600px){#view-carte .map-layout{grid-template-columns:minmax(0,1fr) 330px}#view-carte #map{height:630px}.map-discoveries{max-height:330px}#view-carte .map-side{padding:32px 20px 15px 30px}}
 @media(min-width:1024px) and (max-width:1200px){#view-carte .map-layout{grid-template-columns:minmax(0,1fr) 245px}#view-carte .map-side{padding-left:17px}}
 @media(max-width:850px) {
   #view-carte .map-layout {
@@ -186,11 +177,5 @@
   }
   #view-carte .map-side h2 {
     font-size: 25px
-  }
-  .map-plant-popup .popup-photo {
-    height: 110px
-  }
-  .map-plant-popup .leaflet-popup-content {
-    margin: 13px
   }
 }
