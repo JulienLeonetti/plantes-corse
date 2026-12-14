@@ -26,7 +26,7 @@ body.is-map .home-return{background:var(--forest)}
     radial-gradient(circle closest-side,var(--petal-color) 59%,transparent 61%);
 }
 .map-marker-flower::before{inset:0;--petal-color:var(--cream)}
-.map-marker-flower::after{inset:1.5px;--petal-color:var(--terre)}
+.map-marker-flower::after{inset:1.5px;--petal-color:var(--discovery-petal-color)}
 .carto-town-label{width:auto!important;border:0;background:none;font-family:var(--font-display);font-size:15px;font-weight:400;line-height:24px;white-space:nowrap;color:var(--forest)}
 .carto-town-label>span{display:inline-flex;align-items:center;gap:5px;padding:1px 7px 1px 2px;border-radius:9px 12px 8px 13px;background:color-mix(in srgb,var(--cream) 90%,transparent);transform:rotate(var(--label-tilt));transform-origin:left center}
 .carto-town-dot{width:7px;height:7px;flex:none;border:1.5px solid var(--forest);border-radius:45% 55% 48% 52%;background:var(--yellow)}

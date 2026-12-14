@@ -1,4 +1,3 @@
-import { questions } from './encounter.js';
 import { createIcon, el, renderIcons } from './ui.js';
 
 export function createInventory(app) {
@@ -152,28 +151,27 @@ export function createInventory(app) {
     if (!selection) return;
     const plant = guidedPlants[Number(selection.value)];
     app.navigation.closeDialog(guidedDialog); state.scanToken++; app.scanner.stopCamera(); state.photo = null;
-    app.encounter.showResult({ id: 'guided-' + plant.scientific_name, plant, photoUrl: '', date: null, position: null, demo: state.mode !== 'account' }, 'Recherche guidée · Aucun enregistrement.', { kind: 'guided' });
+    app.encounter.showResult({ id: 'guided-' + plant.scientific_name, plant, photoUrl: '', date: null, position: null, demo: state.mode !== 'account' }, 'Recherche guidée', { kind: 'guided' });
   }
 
-  async function openDiscovery(id, confirmDelete = false) {
+  function latestDiscovery() {
+    return state.discoveries.reduce((latest, row) =>
+      !latest || new Date(row.date) > new Date(latest.date) ? row : latest, null);
+  }
+
+  async function openDiscovery(id, confirmDelete = false, trigger = document.activeElement) {
     const row = state.discoveries.find(item => item.id === id);
     if (!row || state.deletingDiscovery) return;
-    state.discoveryReturnFocus = document.activeElement;
+    state.discoveryReturnFocus = trigger;
     state.selectedDiscovery = row;
     el('delete-confirmation').hidden = true; el('detail-retry-cleanup').hidden = true;
     el('discovery-delete').hidden = false; el('discovery-talk').disabled = false;
     el('discovery-title').textContent = row.plant.common_name;
+    el('discovery-latest').hidden = row !== latestDiscovery();
     el('discovery-latin').textContent = row.plant.scientific_name;
-    el('discovery-summary').textContent = row.plant.summary || 'Aucune description disponible.';
     el('discovery-date').dateTime = row.date; el('discovery-date').textContent = formatDate(row.date);
     el('discovery-location').textContent = formatLocation(row.position);
-    el('discovery-error').textContent = '';
-    const facts = el('discovery-facts'); facts.replaceChildren();
-    Object.entries(row.plant.facts || row.plant.questions || {}).forEach(([key, value]) => {
-      if (typeof value !== 'string' || !value) return;
-      const title = document.createElement('dt'); title.textContent = questions[key] || ({ lieux: 'Lieux', usages: 'Usages', milieu: 'Milieu' }[key] || key);
-      const text = document.createElement('dd'); text.textContent = value; facts.append(title, text);
-    });
+    el('discovery-error').textContent = row.photoError ? 'Photo indisponible : reconnectez-vous et réessayez.' : '';
     const image = el('discovery-photo'); image.hidden = !row.photoUrl;
     if (row.photoUrl) image.src = row.photoUrl; else image.removeAttribute('src');
     image.alt = 'Votre photo de ' + row.plant.common_name;
@@ -184,7 +182,10 @@ export function createInventory(app) {
       const signed = await db.storage.from(bucket).createSignedUrl(row.photoPath, 3600);
       if (!state.user || state.user.id !== uid || state.selectedDiscovery !== row) return;
       if (signed.error) el('discovery-error').textContent = 'Photo indisponible : ' + signed.error.message;
-      else { row.photoUrl = signed.data.signedUrl; row.signedAt = Date.now(); image.src = row.photoUrl; image.hidden = false; }
+      else {
+        row.photoUrl = signed.data.signedUrl; row.signedAt = Date.now(); image.src = row.photoUrl; image.hidden = false;
+        el('discovery-error').textContent = '';
+      }
     }
   }
 
@@ -199,7 +200,7 @@ export function createInventory(app) {
     const row = state.selectedDiscovery;
     if (!row || !state.discoveries.includes(row)) return;
     app.navigation.closeDialog(el('discovery-dialog')); state.scanToken++; app.scanner.stopCamera(); state.photo = null;
-    app.encounter.showResult(row, 'Observation enregistrée · Conversation avec le berger.', { kind: 'saved' });
+    app.encounter.showResult(row, 'Observation enregistrée · Rencontre avec le berger.', { kind: 'saved' });
   }
 
   function pendingPhotos(uid) {
@@ -284,10 +285,10 @@ export function createInventory(app) {
     const speciesCount = new Set(state.discoveries.map(row => String(row.plant.scientific_name || row.plantId || row.plant.id || row.plant.common_name).trim().toLowerCase())).size;
     el('inventory-species').textContent = speciesCount + (speciesCount > 1 ? ' espèces différentes' : ' espèce différente');
     renderPhotoCleanup();
-    const latest = state.discoveries.reduce((best, row) => !best || new Date(row.date) > new Date(best.date) ? row : best, null);
+    const latest = latestDiscovery();
     state.discoveries.forEach(row => {
-      const card = document.createElement('article'); card.className = 'plant-card';
-      if (row === latest) card.classList.add('plant-card-featured');
+      const card = document.createElement('article'); card.className = 'plant-card plant-card--small';
+      const content = document.createElement('div'); content.className = 'plant-card-content';
       const media = document.createElement('div'); media.className = 'plant-card-media';
       const image = document.createElement('img'); image.className = 'plant-card-photo';
       if (row.photoUrl) image.src = row.photoUrl;
@@ -295,25 +296,24 @@ export function createInventory(app) {
       image.loading = row === latest ? 'eager' : 'lazy'; image.decoding = 'async';
       media.append(image);
       const body = document.createElement('div'); body.className = 'plant-card-body';
-      if (row === latest) { const label = document.createElement('span'); label.className = 'latest-label'; label.textContent = 'Dernière découverte'; body.append(label); }
-      const date = document.createElement('time'); date.className = 'plant-card-date'; date.dateTime = row.date; date.textContent = formatDate(row.date);
+      if (row === latest) {
+        const stickers = document.createElement('div'); stickers.className = 'plant-card-stickers';
+        const label = document.createElement('span'); label.className = 'latest-label'; label.textContent = 'Dernière découverte';
+        stickers.append(label); media.append(stickers);
+      }
       const title = document.createElement('h2'); title.textContent = row.plant.common_name;
-      const latin = document.createElement('p'); latin.className = 'latin-name'; latin.textContent = row.plant.scientific_name;
-      const summary = document.createElement('p'); summary.className = 'plant-card-description'; summary.textContent = row.plant.summary;
-      const location = document.createElement('p'); location.className = 'plant-card-location'; location.append(createIcon('map-pin'), document.createTextNode(formatLocation(row.position))); renderIcons(location);
-      body.append(date, title, latin, summary, location);
-      if (row.photoError) { const error = document.createElement('p'); error.className = 'form-message'; error.textContent = 'Photo indisponible : reconnectez-vous et réessayez.'; body.append(error); }
+      body.append(title);
       const actions = document.createElement('div'); actions.className = 'plant-card-actions';
       const openButton = document.createElement('button'); openButton.type = 'button'; openButton.className = 'plant-card-open';
       openButton.textContent = 'Voir la fiche';
       openButton.setAttribute('aria-label', 'Ouvrir la fiche de ' + row.plant.common_name + ', ' + formatDate(row.date));
-      openButton.addEventListener('click', () => openDiscovery(row.id));
+      openButton.addEventListener('click', () => openDiscovery(row.id, false, openButton));
       const deleteButton = document.createElement('button'); deleteButton.type = 'button'; deleteButton.className = 'plant-card-delete';
       deleteButton.append(createIcon('trash-2'), document.createTextNode('Supprimer'));
       deleteButton.setAttribute('aria-label', 'Supprimer la découverte de ' + row.plant.common_name + ', ' + formatDate(row.date));
-      deleteButton.addEventListener('click', () => openDiscovery(row.id, true));
+      deleteButton.addEventListener('click', () => openDiscovery(row.id, true, deleteButton));
       actions.append(openButton, deleteButton); body.append(actions); renderIcons(actions);
-      card.append(media, body); list.append(card);
+      content.append(media, body); card.append(content); list.append(card);
     });
   }
 

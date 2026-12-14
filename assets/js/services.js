@@ -6,15 +6,6 @@ export function createServices({ state }) {
 
   const db = cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
 
-  async function checkServices() {
-    state.voiceReady = false;
-    if (!cfg.workerUrl) return;
-    try {
-      const response = await fetch(cfg.workerUrl.replace(/\/$/, '') + '/health');
-      if (response.ok) state.voiceReady = Boolean((await response.json()).voice);
-    } catch (_) { /* Le mode vocal local reste disponible. */ }
-  }
-
   async function workerRequest(route, body, multipart) {
     if (!cfg.workerUrl) throw new Error('API de reconnaissance non configurée');
     if (!db || !state.user) throw new Error('Connectez-vous pour utiliser ce service.');
@@ -46,6 +37,6 @@ export function createServices({ state }) {
   }
 
   return {
-    cfg, db, bucket, checkServices, workerRequest
+    cfg, db, bucket, workerRequest
   };
 }

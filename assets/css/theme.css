@@ -23,12 +23,17 @@
 
 :root{
   --terre:#82613d;
-  --forest:#162919;
+  --forest:#10281b;
   --ciel:#85c9f0;
-  --yellow:#f3d73f;
+  --yellow:#f7d83d;
   --yellow-hover:color-mix(in srgb,var(--yellow) 88%,var(--forest));
-  --cream:#ede0d3;
-  --orange:#e89b3d;
+  --cream:#f3e8d8;
+  --orange:#e99a35;
+  --card-green:#6edb86;
+  --card-violet:#b378ed;
+  --card-pink:#e989d8;
+  --paper-inner:#fff7ec;
+  --card-shadow:0 12px 30px rgb(6 19 11 / 24%);
   --orange-fonce:color-mix(in srgb,#e89b3d 80%,#162919);
   --terre-ink:color-mix(in srgb,var(--terre) 92%,var(--forest));
   --mer:color-mix(in srgb,var(--ciel) 78%,var(--forest));
@@ -141,8 +146,7 @@ h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--
 .auth-dialog>p:not(.eyebrow){color:var(--terre-ink)}
 .auth-dialog .demo-button{color:var(--forest);border-color:var(--line)}
 .discovery-dialog h2,.dialog h2{line-height:1.25}
-.discovery-meta,.discovery-facts{color:var(--forest)}
-.discovery-facts dt{color:var(--terre-ink)}
+.discovery-meta{color:var(--forest)}
 .encounter-close{background:var(--forest);color:var(--cream);border-color:var(--sable)}
 .encounter-panel,.encounter-panel .guide-content,.guide-panel{background:var(--cream);color:var(--forest)}
 .encounter-panel .guide-label,.guide-label,.guide-text,.guide-content{color:var(--terre-ink)}
@@ -150,7 +154,6 @@ h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--
 @media (hover: hover){.question-buttons button:hover{background:var(--ciel);color:var(--forest)}}
 .question-buttons button.is-selected{background:var(--forest);color:var(--cream)}
 .result-confidence{background:var(--yellow);color:var(--forest)}
-.encounter-stage:has(#encounter-still[hidden]):has(#encounter-video[hidden]){background:linear-gradient(150deg,var(--forest),var(--olive))}
 :focus-visible{outline-color:var(--terre)}
 
 /* La carte reprend les mêmes neuf couleurs, y compris ses repères et contrôles. */

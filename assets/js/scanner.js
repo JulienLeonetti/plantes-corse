@@ -5,6 +5,8 @@ export function createScanner(app) {
   const { captureDialog, resultDialog, scanDialog } = app.elements;
   const { bucket, db } = app.services;
 
+  let cameraRequest = 0;
+
   let scanInProgress = false;
 
   let photoPreparationInProgress = false;
@@ -24,22 +26,39 @@ export function createScanner(app) {
   }
 
   async function startCamera() {
-    if (state.cameraStream || el('take-photo').disabled || scanInProgress || photoPreparationInProgress) return;
+    if (scanDialog.hidden || document.hidden || state.cameraStream || el('take-photo').disabled || scanInProgress || photoPreparationInProgress) return;
     if (!navigator.mediaDevices?.getUserMedia) {
       scanError('La vidéo en direct est indisponible. Utilisez l’appareil photo ou importez une image.', { nativeCamera: true });
       return;
     }
-    const token = state.scanToken;
+    const token = ++cameraRequest;
     let live = null;
     setCameraPending(true);
     try {
       live = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-      if (token !== state.scanToken || scanDialog.hidden) return;
+      if (token !== cameraRequest || scanDialog.hidden || document.hidden) return;
+      const track = live.getVideoTracks()[0];
+      if (!track || track.readyState !== 'live') throw new Error('Caméra indisponible.');
       state.cameraStream = live;
+      const onInterrupted = () => {
+        if (state.cameraStream !== live) return;
+        stopCamera();
+        if (!scanDialog.hidden && !scanInProgress && !photoPreparationInProgress) {
+          scanError('La caméra a été interrompue. Ouvrez-la à nouveau ou importez une image.', { nativeCamera: true });
+        }
+      };
+      track.addEventListener('ended', onInterrupted);
+      track.addEventListener('mute', () => {
+        if (state.cameraStream === live && !resultDialog.hidden) showEncounterCamera(false);
+        else onInterrupted();
+      });
+      track.addEventListener('unmute', () => {
+        if (state.cameraStream === live && !resultDialog.hidden) attachEncounterCamera();
+      });
       const video = el('scanner-video');
       video.srcObject = live;
       await video.play();
-      if (token !== state.scanToken || scanDialog.hidden || state.cameraStream !== live) return;
+      if (token !== cameraRequest || scanDialog.hidden || document.hidden || state.cameraStream !== live) return;
       state.photo = null;
       el('preview-area').hidden = true;
       el('photo-preview').removeAttribute('src');
@@ -47,7 +66,7 @@ export function createScanner(app) {
       clearScanError();
       el('identify-live').focus({ preventScroll: true });
     } catch (error) {
-      if (token !== state.scanToken || scanDialog.hidden) return;
+      if (token !== cameraRequest || scanDialog.hidden || document.hidden) return;
       if (live && state.cameraStream === live) stopCamera();
       const message = error.name === 'NotAllowedError'
         ? 'Autorisez la caméra dans votre navigateur, ou importez une photo.'
@@ -55,17 +74,49 @@ export function createScanner(app) {
       scanError(message, { nativeCamera: true });
     } finally {
       if (live && state.cameraStream !== live) live.getTracks().forEach(track => track.stop());
-      if (token === state.scanToken && !scanDialog.hidden) setCameraPending(false);
+      if (token === cameraRequest && !scanDialog.hidden) setCameraPending(false);
     }
   }
 
   function stopCamera() {
+    cameraRequest++;
     if (state.cameraStream) state.cameraStream.getTracks().forEach(track => track.stop());
     state.cameraStream = null;
-    el('scanner-video').srcObject = null;
+    detachScannerCamera();
     el('encounter-video').srcObject = null;
+    showEncounterCamera(false);
+  }
+
+  function detachScannerCamera() {
+    el('scanner-video').srcObject = null;
     setLiveScanner(false);
     setCameraPending(false);
+  }
+
+  function showEncounterCamera(live) {
+    el('encounter-video').hidden = !live;
+    el('encounter-camera-status').hidden = live;
+    el('stop-encounter-camera').hidden = !state.cameraStream;
+    el('encounter-ar').disabled = Boolean(state.cameraStream);
+  }
+
+  async function attachEncounterCamera() {
+    const stream = state.cameraStream;
+    showEncounterCamera(false);
+    if (!stream) return;
+    const tracks = stream.getVideoTracks().filter(track => track.readyState === 'live');
+    if (!tracks.length) {
+      stopCamera();
+      return;
+    }
+    const video = el('encounter-video');
+    if (video.srcObject !== stream) video.srcObject = stream;
+    try {
+      await video.play();
+      if (state.cameraStream === stream && !resultDialog.hidden && tracks.some(track => !track.muted)) showEncounterCamera(true);
+    } catch {
+      if (state.cameraStream === stream) showEncounterCamera(false);
+    }
   }
 
   function setLiveScanner(live) {
@@ -77,7 +128,7 @@ export function createScanner(app) {
   }
 
   function captureLivePhoto() {
-    const video = el('encounter-video').srcObject ? el('encounter-video') : el('scanner-video');
+    const video = el('scanner-video');
     if (!state.cameraStream || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
         !video.videoWidth || !video.videoHeight || Math.min(video.videoWidth, video.videoHeight) < 240) {
       return Promise.reject(new Error('Image vidéo incomplète. Attendez un instant et réessayez.'));
@@ -110,7 +161,7 @@ export function createScanner(app) {
 
   function openScanner() {
     if (!state.mode) { app.auth.requestAuth(openScanner); return; }
-    if (state.activeDialog === scanDialog) { startCamera(); return; }
+    if (state.activeDialog === scanDialog) return;
     state.scanToken++;
     if (state.activeDialog) app.navigation.closeDialog(state.activeDialog);
     state.scannerReturnFocus = document.activeElement;
@@ -121,17 +172,20 @@ export function createScanner(app) {
     el('demo-choice').hidden = state.mode !== 'demo'; el('demo-plant').value = '';
     el('camera-input').value = ''; el('gallery-input').value = '';
     app.navigation.openDialog(scanDialog);
-    state.scannerOpened = true;
-    startCamera();
     app.encounter.loadEncounterModule().then(module => module.preloadBerger()).catch(() => {
       // La rencontre réessaiera le chargement si nécessaire.
     });
   }
 
+  function isValidPhoto(file) {
+    return file instanceof Blob && ['image/jpeg', 'image/png'].includes(file.type) &&
+      file.size > 0 && file.size <= 10_000_000;
+  }
+
   // Montre immédiatement le fichier, puis en conserve une copie JPEG légère du même cliché.
   function preparePhoto(file) {
     return new Promise((resolve, reject) => {
-      if (!file || !file.type.startsWith('image/')) { reject(new Error('Choisissez une image.')); return; }
+      if (!isValidPhoto(file)) { reject(new Error('Choisissez une photo JPEG ou PNG de 10 Mo maximum.')); return; }
       const url = URL.createObjectURL(file);
       el('photo-preview').src = url; el('preview-area').hidden = false;
       const image = new Image();
@@ -219,7 +273,7 @@ export function createScanner(app) {
 
   // Point de branchement Pl@ntNet. La clé reste dans les variables du Cloudflare Worker.
   async function identifierPlante(blob) {
-    if (!blob) throw new Error('Aucune photo à analyser.');
+    if (!isValidPhoto(blob)) throw new Error('Choisissez une photo JPEG ou PNG de 10 Mo maximum.');
     if (state.mode === 'demo') {
       const id = el('demo-plant').value;
       if (!id || !window.PLANTES[id]) throw new Error('En mode démo, choisissez une plante pour simuler la reconnaissance.');
@@ -252,7 +306,7 @@ export function createScanner(app) {
         if (token !== state.scanToken) return;
         const row = { id: crypto.randomUUID(), plantId: found.plantId, plant: app.inventory.localPlant(found.plantId),
           photoUrl: state.photo.dataUrl, date: new Date().toISOString(), position, score: null, demo: true };
-        app.encounter.showResult(row, 'Prenez la photo pour ajouter cette plante à votre herbier.');
+        app.encounter.showResult(row, 'Vous pouvez ajouter cette découverte à votre herbier.');
         return;
       }
       const best = found.results[0];
@@ -275,7 +329,7 @@ export function createScanner(app) {
       if (token !== state.scanToken || state.mode !== 'account' || !state.user || state.user.id !== uid) return;
       const row = { id: crypto.randomUUID(), plant: match.data, photoUrl: state.photo.dataUrl,
         date: new Date().toISOString(), position, score, pending: true };
-      app.encounter.showResult(row, 'Prenez la photo pour enregistrer la découverte.');
+      app.encounter.showResult(row, 'Vous pouvez ajouter cette découverte à votre herbier.');
     } catch (error) { if (token === state.scanToken) scanError(error.message || 'Analyse impossible.'); }
     finally { scanInProgress = false; }
   }
@@ -290,10 +344,7 @@ export function createScanner(app) {
     setButtonContent(button, 'Enregistrement…', 'loader-circle');
     button.querySelector('svg, i').classList.add('icon-spin');
     try {
-      // Une importation conserve la photo choisie ; un scan en direct prend un nouveau cliché.
-      const finalPhoto = state.photo && state.photo.source === 'upload' ? state.photo :
-        (state.cameraStream && !(state.encounter3d && state.encounter3d.isAR)
-          ? await captureLivePhoto().catch(() => state.photo) : state.photo);
+      const finalPhoto = state.photo;
       if (!finalPhoto || !finalPhoto.blob) throw new Error('Photo indisponible.');
       const row = state.current;
       if (state.mode === 'demo') {
@@ -335,7 +386,7 @@ export function createScanner(app) {
       state.saveInProgress = false;
       button.disabled = false;
       el('exit-encounter').disabled = false;
-      setButtonContent(button, state.photo && state.photo.source === 'upload' ? 'Enregistrer cette photo' : 'Photographier et enregistrer', state.photo && state.photo.source === 'upload' ? 'save' : 'camera');
+      setButtonContent(button, 'Enregistrer la découverte', 'save');
     }
   }
 
@@ -392,15 +443,18 @@ export function createScanner(app) {
 
   function bindEvents() {
     el('take-photo').addEventListener('click', startCamera);
-    el('stop-camera').addEventListener('click', () => {
-      if (scanInProgress || photoPreparationInProgress) return;
+    el('stop-encounter-camera').addEventListener('click', () => {
       stopCamera();
-      state.photo = null;
-      el('preview-area').hidden = true;
-      el('photo-preview').removeAttribute('src');
-      clearScanError();
+      el('exit-encounter').focus();
+    });
+    el('stop-camera').addEventListener('click', () => {
+      stopCamera();
       el('take-photo').focus();
     });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && resultDialog.hidden) stopCamera();
+    });
+    window.addEventListener('pagehide', stopCamera);
     el('native-photo').addEventListener('click', () => el('camera-input').click());
     el('import-photo').addEventListener('click', () => {
       if (!scanInProgress && !photoPreparationInProgress) el('gallery-input').click();
@@ -430,6 +484,6 @@ export function createScanner(app) {
   }
 
   return {
-    stopCamera, openScanner, identifierPlante, updateImportLocation, bindEvents
+    stopCamera, detachScannerCamera, attachEncounterCamera, openScanner, identifierPlante, updateImportLocation, bindEvents
   };
 }

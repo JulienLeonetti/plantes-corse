@@ -101,7 +101,6 @@ export function createAuth(app) {
     }
     finishAuth();
     if (changed) {
-      await app.services.checkServices();
       if (state.mode === 'account' && state.user?.id === uid) await app.inventory.loadAccountDiscoveries(uid);
     }
   }

@@ -23,28 +23,41 @@ export function createNavigation(app) {
     window.scrollTo(0, 0);
   }
 
+  const discoveryDialog = el('discovery-dialog');
+  const discoveryBackground = document.querySelectorAll('.app-shell, .bottom-nav');
+
   function openDialog(dialog) {
-    if (state.activeDialog) state.activeDialog.hidden = true;
+    if (state.activeDialog && state.activeDialog !== dialog) {
+      const transferCamera = state.activeDialog === scanDialog && dialog === resultDialog &&
+        state.photo?.source === 'camera' && Boolean(state.cameraStream);
+      closeDialog(state.activeDialog, true, { transferCamera });
+    }
     state.activeDialog = dialog; dialog.hidden = false; document.body.style.overflow = 'hidden';
     document.body.classList.toggle('is-immersive', dialog === scanDialog || dialog === resultDialog);
     document.body.classList.toggle('is-scanning', dialog === scanDialog);
+    if (dialog === discoveryDialog) {
+      discoveryBackground.forEach(element => { element.inert = true; });
+      dialog.querySelector('.discovery-content').scrollTop = 0;
+    }
     const first = dialog === authDialog ? el('auth-title') : dialog === scanDialog
       ? [el('app-home'), mobileHomeMenuToggle].find(control => control.getClientRects().length)
       : dialog.querySelector('button');
     if (first) first.focus();
   }
 
-  function closeDialog(dialog, force = false) {
-    if (!force && ((dialog === el('discovery-dialog') && state.deletingDiscovery) ||
+  function closeDialog(dialog, force = false, { transferCamera = false } = {}) {
+    if (!force && ((dialog === discoveryDialog && state.deletingDiscovery) ||
       (dialog === authDialog && (!state.mode || state.recoveringPassword || state.authPending)) ||
       (dialog === resultDialog && state.saveInProgress))) return;
-    if (dialog === scanDialog) { state.scanToken++; app.scanner.stopCamera(); }
+    if (dialog === scanDialog) {
+      state.scanToken++;
+      if (transferCamera) app.scanner.detachScannerCamera();
+      else app.scanner.stopCamera();
+    }
     if (dialog === resultDialog) {
-      state.conversationRun++; state.conversationBusy = false;
       state.encounterSequence++;
       if (state.encounter3d) state.encounter3d.stop();
-      app.scanner.stopCamera(); app.encounter.stopSpeech();
-      if (state.recorder && state.recorder.state === 'recording') state.recorder.stop();
+      app.scanner.stopCamera(); app.encounter.stopAudio();
       state.current = null;
     }
     dialog.hidden = true; if (state.activeDialog === dialog) state.activeDialog = null;
@@ -69,7 +82,8 @@ export function createNavigation(app) {
       if (state.guidedReturnFocus?.getClientRects().length) state.guidedReturnFocus.focus();
       state.guidedReturnFocus = null;
     }
-    if (dialog === el('discovery-dialog')) {
+    if (dialog === discoveryDialog) {
+      discoveryBackground.forEach(element => { element.inert = false; });
       const target = state.discoveryReturnFocus && state.discoveryReturnFocus.isConnected ? state.discoveryReturnFocus :
         el('inventory-list').querySelector('.plant-card-open') || document.querySelector('.inventory-toolbar [data-view="scanner"]');
       if (target) target.focus();
@@ -137,7 +151,7 @@ export function createNavigation(app) {
   }
 
   function bindDialogFocus() {
-    [authDialog, el('account-dialog'), guidedDialog].forEach(dialog => dialog.addEventListener('keydown', event => {
+    [authDialog, el('account-dialog'), guidedDialog, discoveryDialog, resultDialog].forEach(dialog => dialog.addEventListener('keydown', event => {
       if (event.key !== 'Tab') return;
       const controls = [...dialog.querySelectorAll('button:enabled, input:enabled, select:enabled')]
         .filter(control => control.getClientRects().length);

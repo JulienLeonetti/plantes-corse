@@ -22,7 +22,7 @@ export function createEncounter3D({ container, overlay, onStatus }) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
   renderer.xr.enabled = true;
   renderer.xr.setReferenceSpaceType('local');
-  renderer.domElement.setAttribute('aria-label', 'Tourner le berger');
+  renderer.domElement.setAttribute('aria-label', 'Berger en trois dimensions');
   container.append(renderer.domElement);
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0x756b55, 2.1));
@@ -112,9 +112,12 @@ export function createEncounter3D({ container, overlay, onStatus }) {
   function setClassicPosition() {
     placement.matrixAutoUpdate = true;
     placement.visible = true;
-    placement.position.set(CLASSIC_DEPTH * 0.13, -CLASSIC_DEPTH * 0.36, -CLASSIC_DEPTH);
+    placement.position.set(CLASSIC_DEPTH * 0.05, -CLASSIC_DEPTH * 0.36, -CLASSIC_DEPTH);
     placement.rotation.set(0, 0, 0);
   }
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let arGeneration = 0;
+
   function animate(time, frame) {
     if (!active || !modelReady) return;
     if (xrSession) {
@@ -122,7 +125,7 @@ export function createEncounter3D({ container, overlay, onStatus }) {
       else if (placed) setXRStatus('Suivi interrompu');
     }
     const seconds = (time - startedAt) / 1000;
-    const t = Math.min(1, Math.max(0, seconds / 0.75));
+    const t = reducedMotion.matches ? 1 : Math.min(1, Math.max(0, seconds / 0.75));
     const appearance = 1 + 1.7 * Math.pow(t - 1, 3) + 0.7 * Math.pow(t - 1, 2);
     figure.scale.setScalar(Math.max(0.001, appearance));
     figure.rotation.y = yaw;
@@ -144,8 +147,8 @@ export function createEncounter3D({ container, overlay, onStatus }) {
     startGeneration++;
     active = false;
     renderer.setAnimationLoop(null);
-    if (xrSession) xrSession.end().catch(() => {});
-    onStatus('Superposition 3D · sans ancrage réel');
+    stopAR().catch(() => {});
+    onStatus();
   }
   async function isARSupported() {
     if (!navigator.xr || !navigator.xr.isSessionSupported) return false;
@@ -234,12 +237,17 @@ export function createEncounter3D({ container, overlay, onStatus }) {
   }
   async function startAR() {
     if (!active || !modelReady || !navigator.xr) throw new Error('WebXR AR indisponible sur cet appareil.');
-    // DOM Overlay garde les boutons et les questions visibles dans la session AR.
+    const generation = ++arGeneration;
+    // DOM Overlay conserve les commandes pendant la session AR.
     const session = await navigator.xr.requestSession('immersive-ar', {
       requiredFeatures: ['local', 'dom-overlay', 'hit-test'],
       optionalFeatures: ['anchors'],
       domOverlay: { root: overlay }
     });
+    if (!active || document.hidden || generation !== arGeneration) {
+      await session.end();
+      return;
+    }
     xrSession = session;
     hitSource = null;
     anchor = null;
@@ -262,7 +270,7 @@ export function createEncounter3D({ container, overlay, onStatus }) {
       setClassicPosition();
       overlay.classList.remove('is-xr');
       xrStatus = '';
-      onStatus('Superposition 3D · sans ancrage réel');
+      onStatus();
     }, { once: true });
     try {
       await renderer.xr.setSession(session);
@@ -271,7 +279,12 @@ export function createEncounter3D({ container, overlay, onStatus }) {
         throw new Error('Recherche de surface WebXR indisponible.');
       referenceSpace.addEventListener('reset', onReferenceReset);
       const viewerSpace = await session.requestReferenceSpace('viewer');
-      hitSource = await session.requestHitTestSource({ space: viewerSpace });
+      const source = await session.requestHitTestSource({ space: viewerSpace });
+      if (generation !== arGeneration || xrSession !== session) {
+        source.cancel();
+        return;
+      }
+      hitSource = source;
       overlay.classList.add('is-xr');
       setXRStatus('Recherche d’une surface…');
     } catch (error) {
@@ -280,6 +293,7 @@ export function createEncounter3D({ container, overlay, onStatus }) {
     }
   }
   async function stopAR() {
+    arGeneration++;
     if (xrSession) await xrSession.end();
   }
   return { start, stop, isARSupported, startAR, stopAR, get isAR() { return Boolean(xrSession); } };

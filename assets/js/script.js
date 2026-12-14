@@ -32,10 +32,7 @@ const state = {
   current: null,
   activeDialog: null,
   discoveryMap: undefined,
-  recorder: null,
-  scannerOpened: false,
   scanToken: 0,
-  voiceReady: false,
   cameraStream: null,
   scannerReturnFocus: null,
   encounter3d: null,
@@ -51,8 +48,6 @@ const state = {
   afterAuth: null,
   recoveringPassword: initialAuthHash.get('type') === 'recovery' || new URL(location.href).searchParams.get('flow') === 'recovery',
   guidedReturnFocus: null,
-  conversationRun: 0,
-  conversationBusy: false,
 };
 const app = { elements, state };
 app.services = createServices(app);

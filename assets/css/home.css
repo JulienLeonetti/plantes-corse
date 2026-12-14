@@ -1,5 +1,13 @@
 /* Bulabuledda : fleur-paysage, titres More Sugar et navigation de balade. */
-body.is-home{background:var(--forest)}
+body.is-home{background:#162919}
+body.is-home:not(.is-immersive) .app-shell,
+body.is-home:not(.is-immersive) .bottom-nav {
+  --forest:#162919;
+  --cream:#ede0d3;
+  --yellow:#f3d73f;
+  --orange:#e89b3d;
+  --yellow-hover:color-mix(in srgb,var(--yellow) 88%,var(--forest));
+}
 body.is-starting .app-shell,body.is-starting .bottom-nav{visibility:hidden}
 body.is-home .app-shell{margin:0;padding:0;max-width:none}
 body.is-home .app-shell>main{width:100%;max-width:none}

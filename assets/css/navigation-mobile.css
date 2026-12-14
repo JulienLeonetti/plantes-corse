@@ -48,5 +48,5 @@
   @media(prefers-reduced-motion:reduce){.bottom-nav,.bottom-nav button,.bottom-nav .nav-icon{transition:none}}
   .encounter-close,.encounter-ar-button,.encounter-panel .question-buttons button,.location-choices button,.map-tool{min-width:44px;min-height:44px}
   .conversation-form input{min-height:44px}
-  .encounter-panel .guide-text,.encounter-panel .conversation-history,.encounter-plant .latin-name,#result-summary,#inventory-subtitle,.plant-card-description{font-size:14px}
+  .encounter-plant .latin-name,#inventory-subtitle,.plant-card-description{font-size:14px}
 }

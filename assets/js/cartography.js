@@ -186,6 +186,11 @@
       }
     }
   }
+  const discoveryMarkerColors = ['#E98B3A', '#A966E8', '#5FADE0', '#69C979'];
+
+  function getDiscoveryMarkerColor(index) {
+    return discoveryMarkerColors[index % discoveryMarkerColors.length];
+  }
   function createDiscoveryMap({ view, message, getPoints, formatDate, formatLocation, createIcon, renderIcons, openDiscovery }) {
     const mapWheelZoom = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
     let map = null;
@@ -236,7 +241,9 @@
         popup.append(name, date, location);
         const open = document.createElement('button'); open.type = 'button'; open.className = 'map-popup-open'; open.textContent = 'Voir cette découverte';
         open.addEventListener('click', () => openDiscovery(row.id)); popup.append(open);
-        const icon = L.divIcon({ className: 'map-plant-marker', html: '<span class="map-marker-flower" aria-hidden="true"></span><span class="map-marker-number">' + (index + 1) + '</span>', iconSize: [46, 46], iconAnchor: [23, 23], popupAnchor: [0, -22] });
+        const flower = `<span class="map-marker-flower" aria-hidden="true" style="--discovery-petal-color: ${getDiscoveryMarkerColor(index)}"></span>`;
+        const number = `<span class="map-marker-number">${index + 1}</span>`;
+        const icon = L.divIcon({ className: 'map-plant-marker', html: flower + number, iconSize: [46, 46], iconAnchor: [23, 23], popupAnchor: [0, -22] });
         L.marker([Number(row.position.lat), Number(row.position.lng)], {
           icon, title: row.plant.common_name, riseOnHover: true
         }).bindPopup(popup, {

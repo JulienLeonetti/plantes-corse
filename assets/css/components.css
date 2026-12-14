@@ -253,18 +253,6 @@ input,textarea{font:inherit}
   padding: 14px 0;
   margin: 16px 0
 }
-.discovery-facts {
-  font-size: 13px;
-  line-height: 1.7
-}
-.discovery-facts dt {
-  font-weight: 750;
-  margin-top: 18px;
-  color: var(--brown)
-}
-.discovery-facts dd {
-  margin: 4px 0 0
-}
 .discovery-dialog .button {
   margin-top: 14px
 }
@@ -790,9 +778,6 @@ input,textarea{font:inherit}
 }
 .encounter-plant:has(img[hidden]) {
   grid-template-columns: 1fr
-}
-.encounter-stage:has(#encounter-still[hidden]):has(#encounter-video[hidden]) {
-  background: linear-gradient(150deg,var(--olive),var(--sable))
 }
 .conversation-form {
   margin: 16px 0 0;

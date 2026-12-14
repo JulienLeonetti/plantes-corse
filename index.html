@@ -139,8 +139,8 @@
             <span>Plante simulée en mode démo</span>
             <select id="demo-plant"><option value="">Choisir</option><option value="immortelle">Immortelle</option><option value="nepita">Nepita</option><option value="myrte">Myrte</option><option value="arbousier">Arbousier</option></select>
           </label>
-          <input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
-          <input id="gallery-input" type="file" accept="image/*" hidden>
+          <input id="camera-input" type="file" accept="image/jpeg,image/png" capture="environment" hidden>
+          <input id="gallery-input" type="file" accept="image/jpeg,image/png" hidden>
           <div id="scan-progress" class="capture-status" role="status" hidden><i data-lucide="loader-circle" class="icon-spin" aria-hidden="true"></i><span id="scan-status">Analyse de la plante…</span></div>
           <div id="scan-error-card" class="capture-error" hidden>
             <p id="scan-error" role="alert"></p>
@@ -155,10 +155,9 @@
   <div id="result-dialog" class="dialog-backdrop encounter-backdrop" hidden>
     <section class="encounter" role="dialog" aria-modal="true" aria-labelledby="result-title">
       <div class="encounter-stage" id="encounter-stage">
-        <video id="encounter-video" autoplay muted playsinline aria-label="Caméra en direct pendant la rencontre"></video>
-        <img id="encounter-still" alt="Photo utilisée pour identifier la plante" hidden>
-        <!-- Canvas Three.js transparent devant la caméra. En WebXR, le navigateur fournit la caméra AR. -->
-        <div id="encounter-canvas" class="encounter-canvas" aria-label="Berger en trois dimensions, glissez pour le tourner"></div>
+        <video id="encounter-video" autoplay muted playsinline aria-label="Vue en direct de la caméra" hidden></video>
+        <!-- Canvas Three.js transparent devant le flux caméra. En WebXR, le navigateur fournit la caméra AR. -->
+        <div id="encounter-canvas" class="encounter-canvas" aria-label="Berger en trois dimensions"></div>
         <div id="encounter-speech-indicator" class="encounter-character-state">
           <span class="guide-mouth" aria-hidden="true"></span>
         </div>
@@ -166,13 +165,29 @@
       </div>
       <div class="encounter-hud">
         <div class="encounter-top"><span class="encounter-kicker"><i data-lucide="sprout" aria-hidden="true"></i> RENCONTRE DANS LE MAQUIS</span><button id="exit-encounter" class="encounter-close" type="button">Quitter <i data-lucide="x" aria-hidden="true"></i></button></div>
-        <div class="encounter-caption"><span id="encounter-mode">Placement visuel</span><span id="encounter-rotation-hint" hidden>Glissez sur le berger pour le tourner</span></div>
+        <p id="encounter-camera-status" class="encounter-camera-status" role="status">Caméra inactive</p>
         <div class="encounter-spacer" aria-hidden="true"></div>
-        <button id="encounter-ar" class="encounter-ar-button" type="button" hidden><i data-lucide="box" aria-hidden="true"></i><span>Activer AR</span></button>
         <div class="encounter-panel">
           <div class="encounter-plant"><img
             id="result-photo"
-            alt="Photo de la plante identifiée"><div><h2 id="result-title"></h2><p id="result-latin" class="latin-name"></p><p id="result-summary"></p><small id="result-location"></small><time id="result-date" hidden></time></div></div>
+            alt="Photo de la plante identifiée"><div><h2 id="result-title"></h2><p id="result-latin" class="latin-name"></p><small id="result-location"></small><time id="result-date" hidden></time></div></div>
+          <section class="question-block" aria-labelledby="audio-heading">
+            <h3 id="audio-heading">Écouter le berger</h3>
+            <div id="question-buttons" class="question-buttons" role="group" aria-labelledby="audio-heading"></div>
+            <p id="recipe-warning" hidden>Un usage traditionnel ne constitue pas un conseil médical. Ne consommez et n’utilisez aucune plante sans avis professionnel.</p>
+            <p id="audio-status" role="status" aria-atomic="true"></p>
+            <audio id="plant-audio" preload="none"></audio>
+            <progress id="audio-progress" value="0" max="1" aria-label="Progression de l’écoute" hidden></progress>
+            <div id="audio-controls" class="question-buttons audio-controls" role="group" aria-label="Commandes audio" hidden>
+              <button id="audio-play" type="button" aria-label="Lire ou reprendre l’audio" disabled>Lire</button>
+              <button id="audio-pause" type="button" aria-label="Mettre l’audio en pause" disabled>Pause</button>
+              <button id="audio-stop" type="button" aria-label="Arrêter l’audio" disabled>Arrêter</button>
+            </div>
+          </section>
+          <div class="encounter-actions">
+            <button id="stop-encounter-camera" class="encounter-ar-button" type="button" aria-label="Arrêter la caméra de la rencontre" hidden><i data-lucide="video-off" aria-hidden="true"></i>Arrêter la caméra</button>
+            <button id="encounter-ar" class="encounter-ar-button" type="button" hidden><i data-lucide="box" aria-hidden="true"></i><span>Réalité augmentée</span></button>
+          </div>
           <fieldset
             id="import-location"
             class="import-location" hidden><legend>Lieu de cette photo importée</legend><p id="import-location-status" role="status">Lieu inconnu : la position actuelle n’est pas utilisée automatiquement.</p><div class="location-choices"><button
@@ -185,33 +200,9 @@
             id="location-map"
             type="button"
             aria-pressed="false">Choisir sur la carte</button></div></fieldset>
-          <div class="guide-content"><p class="guide-label">LE BERGER VOUS RACONTE</p><p id="guide-text" aria-live="polite"></p><button id="replay-speech" class="replay-button" type="button"><i data-lucide="volume-2" aria-hidden="true"></i>Réécouter</button></div>
-          <div class="question-block"><p>Que voulez-vous savoir ?</p><div
-            id="question-buttons"
-            class="question-buttons"></div><div class="voice-row"><button
-            id="microphone-button"
-            class="mic-button"
-            type="button"
-            aria-label="Poser une question orale"><i data-lucide="mic" aria-hidden="true"></i><span>Poser une question</span></button><span id="voice-status">Voix de démonstration du navigateur</span></div><p
-            id="conversation-question"
-            class="conversation-question" hidden></p><p
-            id="conversation-error"
-            class="form-message"
-            role="alert"></p></div>
-          <form
-            id="conversation-form"
-            class="conversation-form"><label for="written-question">Poser une question au berger</label><div><input
-            id="written-question"
-            type="text"
-            maxlength="500" required
-            placeholder="Et quand fleurit-elle ?"><button
-            id="send-question"
-            class="button button-outline"
-            type="submit"><i data-lucide="send" aria-hidden="true"></i>Envoyer</button></div></form>
-          <ol id="conversation-history" class="conversation-history" aria-label="Historique de la conversation"></ol>
           <p id="encounter-error" class="form-message" role="alert"></p>
-          <button id="save-encounter" class="button button-primary encounter-save" type="button"><i data-lucide="camera" aria-hidden="true"></i><span>Photographier et enregistrer</span></button>
-          <button id="guided-scan" class="button button-primary encounter-save" type="button" hidden>Photographier une plante</button>
+          <button id="save-encounter" class="button button-primary encounter-save" type="button"><i data-lucide="camera" aria-hidden="true"></i><span>Enregistrer la découverte</span></button>
+          <button id="guided-scan" class="button button-outline encounter-save" type="button">Retour au scanner</button>
         </div>
       </div>
     </section>
@@ -221,7 +212,7 @@
     <section class="dialog guided-dialog" role="dialog" aria-modal="true" aria-labelledby="guided-title" aria-describedby="guided-intro">
       <button class="icon-close" type="button" data-close aria-label="Fermer la recherche guidée"><i data-lucide="x" aria-hidden="true"></i></button>
       <p class="eyebrow">SUR LES SENTIERS</p><h2 id="guided-title">Quelle plante cherchez-vous ?</h2>
-      <p id="guided-intro">Choisissez une plante. Le berger donne les indices disponibles, sans dévoiler sa photo et sans créer d’observation.</p>
+      <p id="guided-intro">Choisissez une plante. Choisissez un sujet à écouter avec le berger. Cette rencontre ne crée aucune observation.</p>
       <div class="guided-picker">
         <p id="guided-plant-label">Plante du catalogue</p>
         <button id="guided-toggle" class="guided-toggle" type="button" aria-expanded="false" aria-controls="guided-options" aria-labelledby="guided-plant-label guided-selected-name guided-selected-latin" disabled>
@@ -255,23 +246,30 @@
   </dialog>
 
   <div id="discovery-dialog" class="dialog-backdrop" hidden>
-    <section class="dialog discovery-dialog" role="dialog" aria-modal="true" aria-labelledby="discovery-title">
+    <section class="dialog discovery-dialog plant-card plant-card--large" role="dialog" aria-modal="true" aria-labelledby="discovery-title">
       <button class="icon-close" type="button" data-close aria-label="Fermer la fiche"><i data-lucide="x" aria-hidden="true"></i></button>
-      <p class="eyebrow">VOTRE OBSERVATION</p>
-      <img id="discovery-photo" class="discovery-photo" alt="Photo personnelle de la plante">
-      <h2 id="discovery-title"></h2><p id="discovery-latin" class="latin-name"></p>
-      <p id="discovery-summary"></p>
-      <div class="discovery-meta"><time id="discovery-date"></time><span id="discovery-location"></span></div>
-      <dl id="discovery-facts" class="discovery-facts"></dl>
-      <p id="discovery-error" class="form-message" role="alert"></p>
-      <button id="discovery-talk" type="button" class="button button-primary"><i data-lucide="messages-square" aria-hidden="true"></i>Parler au berger</button>
-      <button id="discovery-delete" type="button" class="button button-danger"><i data-lucide="trash-2" aria-hidden="true"></i>Supprimer cette découverte</button>
-      <div id="delete-confirmation" class="notice" role="group" aria-labelledby="delete-confirmation-text" hidden>
-        <p id="delete-confirmation-text"></p><p>Cette action supprimera la découverte et sa photo personnelle. Elle est irréversible.</p>
-        <button id="cancel-delete" class="button button-outline" type="button">Conserver la découverte</button>
-        <button id="confirm-delete" class="button button-danger" type="button">Confirmer la suppression</button>
+      <div class="plant-card-content discovery-content">
+        <div class="plant-card-media">
+          <img id="discovery-photo" class="plant-card-photo" alt="Photo personnelle de la plante">
+          <div class="plant-card-stickers"><span id="discovery-latest" class="latest-label" hidden>Dernière découverte</span></div>
+        </div>
+        <div class="plant-card-body">
+          <h2 id="discovery-title"></h2>
+          <p id="discovery-latin" class="latin-name"></p>
+          <div class="discovery-meta"><time id="discovery-date"></time><span class="discovery-place"><i data-lucide="map-pin" aria-hidden="true"></i><span id="discovery-location"></span></span></div>
+          <p id="discovery-error" class="form-message" role="alert"></p>
+          <div class="plant-card-actions">
+            <button id="discovery-talk" type="button" class="button button-primary"><i data-lucide="messages-square" aria-hidden="true"></i>Parler au berger</button>
+            <button id="discovery-delete" type="button" class="button button-danger"><i data-lucide="trash-2" aria-hidden="true"></i>Supprimer cette découverte</button>
+          </div>
+          <div id="delete-confirmation" class="notice" role="group" aria-labelledby="delete-confirmation-text" hidden>
+            <p id="delete-confirmation-text"></p><p>Cette action supprimera la découverte et sa photo personnelle. Elle est irréversible.</p>
+            <button id="cancel-delete" class="button button-outline" type="button">Conserver la découverte</button>
+            <button id="confirm-delete" class="button button-danger" type="button">Confirmer la suppression</button>
+          </div>
+          <button id="detail-retry-cleanup" class="button button-outline" type="button" hidden>Réessayer la suppression de la photo</button>
+        </div>
       </div>
-      <button id="detail-retry-cleanup" class="button button-outline" type="button" hidden>Réessayer la suppression de la photo</button>
     </section>
   </div>
 

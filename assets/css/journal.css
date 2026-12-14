@@ -14,8 +14,6 @@ body.is-connected .mobile-account-link::after{
   .mobile-account-link span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .app-header{padding-top:calc(14px + env(safe-area-inset-top));padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
   #view-plantes .inventory-heading{padding-top:8px}
-  #view-plantes .plant-card-featured .plant-card-media{height:330px}
-  #view-plantes .plant-card-featured .plant-card-body{padding:26px 26px 26px 10px}
 }
 @media(max-width:700px){
 .guided-dialog{border-radius:24px 24px 0 0;max-height:94dvh;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
@@ -34,12 +32,6 @@ body.is-connected .mobile-account-link::after{
   #view-plantes .inventory-heading::after{right:8px;top:10px;width:175px;height:175px}
   #view-plantes .inventory-totals{align-items:flex-start;gap:8px}
   #view-plantes .inventory-grid{grid-template-columns:minmax(0,1fr);gap:28px}
-  #view-plantes .plant-card-featured{display:flex;grid-column:auto;min-height:0;border-radius:24px}
-  #view-plantes .plant-card-featured .plant-card-media{height:280px}
-  #view-plantes .plant-card-featured .plant-card-body{padding:8px 23px 26px}
-  #view-plantes .plant-card h2,#view-plantes .plant-card-featured h2{font-size:32px}
-  #view-plantes .plant-card-media{height:280px}
-  #view-plantes .latest-label{margin-bottom:10px}
   #view-plantes .inventory-toolbar .button{min-height:44px;padding:10px 14px;font-size:max(var(--mobile-label-min,0px),11px)}
   #view-plantes #inventory-species{font-size:max(var(--mobile-label-min,0px),10px)}
   #view-plantes #inventory-empty h2{font-size:28px}
