@@ -299,6 +299,11 @@ export function createInventory(app) {
       }
       const title = document.createElement('h2'); title.textContent = row.plant.common_name;
       body.append(title);
+      if (Number.isFinite(row.score)) {
+        const confidence = document.createElement('small');
+        confidence.textContent = 'Confiance : ' + Math.round(row.score * 100) + ' %';
+        body.append(confidence);
+      }
       const actions = document.createElement('div'); actions.className = 'plant-card-actions';
       const openButton = document.createElement('button'); openButton.type = 'button'; openButton.className = 'plant-card-open';
       openButton.textContent = 'Voir la fiche';

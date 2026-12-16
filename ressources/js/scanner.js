@@ -239,7 +239,7 @@ export function createScanner(app) {
     el('scan-error-card').hidden = true;
     el('retry-button').hidden = true;
     el('native-photo').hidden = true;
-    el('identify-live').disabled = false;
+    el('identify-live').disabled = scanInProgress || photoPreparationInProgress;
   }
 
   function scanError(message, { nativeCamera = false } = {}) {
@@ -302,12 +302,11 @@ export function createScanner(app) {
       if (match.error) throw new Error('Catalogue corse indisponible : ' + match.error.message);
       console.info('[Catalogue corse] Correspondance', { scientificName, found: Boolean(match.data), name: match.data && match.data.common_name });
       if (!match.data) throw new Error('Pl@ntNet suggère « ' + scientificName + ' » (' + Math.round(score * 100) + ' %), mais cette espèce est absente de votre base. Aucune identification n’a été enregistrée.');
-      if (score < 0.30) throw new Error('Pl@ntNet suggère « ' + scientificName + ' », présent dans votre base, mais avec seulement ' + Math.round(score * 100) + ' % de confiance. Une autre photo est nécessaire pour éviter une fausse identification.');
       if (state.photo.source !== 'upload') scanStatus('Recherche de votre position…');
       const position = state.photo.source === 'upload' ? null : await getPosition();
       if (token !== state.scanToken || state.mode !== 'account' || !state.user || state.user.id !== uid) return;
       const row = { id: crypto.randomUUID(), plant: match.data, photoUrl: state.photo.dataUrl,
-        date: new Date().toISOString(), position, score, pending: true };
+        date: new Date().toISOString(), position, score, lowConfidence: score < 0.30, pending: true };
       app.encounter.showResult(row, 'Vous pouvez ajouter cette découverte à votre herbier.');
     } catch (error) { if (token === state.scanToken) scanError(error.message || 'Analyse impossible.'); }
     finally { scanInProgress = false; }
@@ -407,7 +406,10 @@ export function createScanner(app) {
       photoPreparationInProgress = false;
       await analyzePhoto(token);
     } catch (error) { if (token === state.scanToken) scanError(error.message || 'Capture impossible.'); }
-    finally { photoPreparationInProgress = false; button.disabled = false; }
+    finally {
+      photoPreparationInProgress = false;
+      button.disabled = !el('scan-error-card').hidden && Boolean(state.cameraStream);
+    }
   }
 
   function bindEvents() {

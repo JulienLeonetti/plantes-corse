@@ -60,6 +60,8 @@ export function createEncounter(app) {
     if (row.photoUrl) el('result-photo').src = row.photoUrl; else el('result-photo').removeAttribute('src');
     el('result-title').textContent = row.plant.common_name;
     el('result-latin').textContent = row.plant.scientific_name;
+    el('result-confidence').textContent = Number.isFinite(row.score) ? 'Confiance : ' + Math.round(row.score * 100) + ' %' : '';
+    el('result-confidence').hidden = !Number.isFinite(row.score);
     el('result-date').textContent = row.date ? app.inventory.formatDate(row.date) : '';
     el('result-date').hidden = !row.date || state.encounterKind === 'new';
     el('result-location').textContent = state.encounterKind === 'guided' ? note : app.inventory.formatLocation(row.position);
@@ -82,7 +84,9 @@ export function createEncounter(app) {
     el('save-encounter').hidden = state.encounterKind !== 'new';
     el('import-location').hidden = state.encounterKind !== 'new' || !state.photo || state.photo.source !== 'upload';
     if (!el('import-location').hidden) app.scanner.updateImportLocation(null, 'unknown');
-    setButtonContent(el('save-encounter'), 'Enregistrer la découverte', 'save');
+    setButtonContent(el('save-encounter'), row.lowConfidence
+      ? 'Conserver dans mon herbier malgré ' + Math.round(row.score * 100) + ' %'
+      : 'Enregistrer la découverte', 'save');
     app.scanner.attachEncounterCamera();
     startEncounter3D();
   }

@@ -143,7 +143,7 @@
           <div id="scan-error-card" class="capture-error" hidden>
             <p id="scan-error" role="alert"></p>
             <button id="native-photo" class="capture-link" type="button" hidden>Utiliser l’appareil photo</button>
-            <button id="retry-button" class="capture-link" type="button" hidden>Relancer l’analyse</button>
+            <button id="retry-button" class="capture-button capture-retry" type="button" hidden>Reprendre la photo</button>
           </div>
         </div>
       </div>
@@ -168,6 +168,7 @@
           <div class="encounter-plant"><img
             id="result-photo"
             alt="Photo de la plante identifiée"><div><h2 id="result-title"></h2><p id="result-latin" class="latin-name"></p><small id="result-location"></small><time id="result-date" hidden></time></div></div>
+          <p id="result-confidence" class="result-confidence" hidden></p>
           <section class="question-block" aria-labelledby="audio-heading">
             <h3 id="audio-heading">Écouter le berger</h3>
             <div id="question-buttons" class="question-buttons" role="group" aria-labelledby="audio-heading"></div>

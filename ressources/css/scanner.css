@@ -168,7 +168,11 @@ body.is-scanning .app-header :is(.home-return,.home-navigation,.mobile-account-l
 .is-camera-live #identify-live::before{
   content:"";position:absolute;inset:4px;border-radius:50%;background:var(--yellow);
 }
-@media (hover: hover){.is-camera-live #identify-live:hover::before{background:var(--yellow-hover)}}
+.is-camera-live #identify-live:disabled{border-color:#ccc;background:#444;color:#333;opacity:1;cursor:not-allowed}
+.is-camera-live #identify-live:disabled::before{background:#ccc}
+@media (hover: hover){.is-camera-live #identify-live:enabled:hover::before{background:var(--yellow-hover)}}
+.capture-error .capture-retry{width:100%;margin-top:10px;background:var(--forest);color:var(--cream);text-align:center}
+.capture-error .capture-retry:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
 .is-camera-live #identify-live .lucide{position:relative;width:26px;height:26px}
 .is-camera-live #import-photo{
   grid-column:1;grid-row:1;justify-self:start;min-height:44px;padding:8px 11px;
