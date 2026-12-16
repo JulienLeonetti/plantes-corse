@@ -284,28 +284,27 @@ export function createScanner(app) {
       scanStatus('Analyse de la plante…');
       const found = await identifierPlante(state.photo.blob);
       if (token !== state.scanToken || state.mode !== originalMode || (state.mode === 'account' && (!state.user || state.user.id !== uid))) return;
-      console.info('[Pl@ntNet] Résultat', { scientificName: found.scientificName || null, score: found.score ?? null,
-        recognized: found.recognized, bestMatch: found.bestMatch || null });
-      if (found.recognized === false || !Array.isArray(found.results) || !found.results.length) {
-        console.info('[Pl@ntNet] Rejet : aucune plante détectée');
-        throw new Error('La reconnaissance n’a renvoyé aucun résultat. Réessayez ou choisissez une autre photo.');
+      const scores = new Map();
+      const results = found?.recognized !== false && Array.isArray(found?.results) ? found.results : [];
+      for (const result of results) {
+        const species = result?.species;
+        const name = (species?.scientificNameWithoutAuthor || species?.scientificName || '').trim();
+        const value = result?.score;
+        if (!name || !Number.isFinite(value) || value <= 0 || value > 1) continue;
+        const catalogName = /^(Clinopodium|Calamintha) nepeta(?:\s|$)/i.test(name) ? 'Clinopodium nepeta' : name;
+        scores.set(catalogName, Math.max(scores.get(catalogName) || 0, value));
       }
-      const best = found.results[0];
-      const score = Number(best && best.score);
-      const scientificName = String(best && best.species && (best.species.scientificNameWithoutAuthor || best.species.scientificName) || '').trim();
-      if (!scientificName || !Number.isFinite(score) || score < 0) {
-        console.info('[Pl@ntNet] Rejet : résultat incomplet', { scientificName, score });
-        throw new Error('Pl@ntNet a renvoyé un résultat incomplet. Réessayez avec une photo plus nette.');
-      }
-      const catalogName = scientificName === 'Calamintha nepeta' ? 'Clinopodium nepeta' : scientificName;
-      const match = await db.from('plants').select('*').eq('scientific_name', catalogName).maybeSingle();
-      if (match.error) throw new Error('Catalogue corse indisponible : ' + match.error.message);
-      console.info('[Catalogue corse] Correspondance', { scientificName, found: Boolean(match.data), name: match.data && match.data.common_name });
-      if (!match.data) throw new Error('Pl@ntNet suggère « ' + scientificName + ' » (' + Math.round(score * 100) + ' %), mais cette espèce est absente de votre base. Aucune identification n’a été enregistrée.');
+      if (!scores.size) throw new Error('Plante non reconnue. Photographiez une feuille ou une fleur de plus près.');
+      const { data, error } = await db.from('plants').select('*').in('scientific_name', [...scores.keys()]);
+      if (token !== state.scanToken || state.user?.id !== uid) return;
+      if (error) throw new Error('La recherche est momentanément indisponible. Réessayez dans un instant.');
+      const [plant] = data.sort((a, b) => scores.get(b.scientific_name) - scores.get(a.scientific_name));
+      if (!plant) throw new Error('Aucune correspondance trouvée parmi les plantes de Corse. Essayez une autre photo.');
+      const score = scores.get(plant.scientific_name);
       if (state.photo.source !== 'upload') scanStatus('Recherche de votre position…');
       const position = state.photo.source === 'upload' ? null : await getPosition();
       if (token !== state.scanToken || state.mode !== 'account' || !state.user || state.user.id !== uid) return;
-      const row = { id: crypto.randomUUID(), plant: match.data, photoUrl: state.photo.dataUrl,
+      const row = { id: crypto.randomUUID(), plant, photoUrl: state.photo.dataUrl,
         date: new Date().toISOString(), position, score, lowConfidence: score < 0.30, pending: true };
       app.encounter.showResult(row, 'Vous pouvez ajouter cette découverte à votre herbier.');
     } catch (error) { if (token === state.scanToken) scanError(error.message || 'Analyse impossible.'); }
