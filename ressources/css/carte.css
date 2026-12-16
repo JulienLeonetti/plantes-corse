@@ -1,4 +1,3 @@
-/* Carte plein écran */
 body.is-map .app-shell>main{width:100%;max-width:none;margin:0;padding:0}
 body.is-map .app-header{position:absolute;inset:0 0 auto;background:transparent;pointer-events:none}
 body.is-map .app-header :is(.home-return,.home-navigation,.mobile-home-menu,.mobile-account-link){pointer-events:auto}

@@ -1,4 +1,3 @@
-/* Bulabuledda : fleur-paysage, titres More Sugar et navigation de balade. */
 body.is-home{background:#162919}
 body.is-home:not(.is-immersive) .app-shell,
 body.is-home:not(.is-immersive) .bottom-nav {
@@ -45,8 +44,8 @@ body.is-home .site-header,body.is-home:not(.is-scanning) .desktop-sidebar{displa
   height: 100%;
   object-fit: cover;
   object-position: 63% 50%;
-  mask-image: url('../../images/botanical-window.svg');
-  -webkit-mask-image:url('../../images/botanical-window.svg');
+  mask-image: url('../images/fenetre-botanique.svg');
+  -webkit-mask-image:url('../images/fenetre-botanique.svg');
   mask-size: 100% 100%;
   -webkit-mask-size:100% 100%;
   mask-repeat: no-repeat;
@@ -74,7 +73,6 @@ body.is-home .site-header,body.is-home:not(.is-scanning) .desktop-sidebar{displa
   .landing-art{width:74vw;left:-17vw;top:47%}
 
   #view-scanner .landing-copy h1{font-size:clamp(2.1rem,5.2vw,3.4rem)}
-  /* La barre conserve ses trois onglets et son creux anim?, sur une surface cr?me. */
   .bottom-nav{width:min(430px,calc(100% - 32px));height:74px;bottom:calc(14px + env(safe-area-inset-bottom));border-radius:25px;filter:drop-shadow(0 8px 18px color-mix(in srgb,var(--forest) 20%,transparent))}
   .bottom-nav::before{background:var(--cream);border-radius:25px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--terre) 18%,transparent)}
   .bottom-nav button{color:var(--forest);font-size:max(var(--mobile-label-min,0px),11px);font-weight:500;padding-bottom:10px}

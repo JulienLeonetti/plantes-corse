@@ -1,4 +1,3 @@
-/* Scanner */
 #scan-dialog{padding:0;background:var(--forest);backdrop-filter:none;align-items:stretch}
 #scan-dialog .capture-dialog{
   --capture-gutter:clamp(24px,4vw,84px);
@@ -107,7 +106,6 @@ body.is-scanning .app-header :is(.home-return,.home-navigation,.mobile-account-l
 }
 @media(prefers-reduced-motion:reduce){.capture-status .icon-spin{animation:none}}
 
-/* Prise de vue */
 #scan-dialog .capture-dialog.is-camera-live{
   display:grid;place-items:center;height:100dvh;padding:0;overflow:hidden;
   background:var(--forest);

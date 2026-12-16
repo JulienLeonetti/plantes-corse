@@ -1,5 +1,3 @@
-/* Carte de balade : caractères souples, papier crème et fleurs repères. */
-
 #view-carte{--map-paper:var(--cream);--map-green:var(--olive);--map-rust:var(--terre);--map-yellow:var(--yellow)}
 #view-carte .map-intro{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:12px 0 32px}
 .map-intro>div:first-child{min-width:0}

@@ -1,4 +1,3 @@
-/* Compte */
 #account-dialog{padding:0;background:var(--forest);backdrop-filter:none}
 .account-dialog{
   --account-gutter:clamp(20px,7vw,72px);

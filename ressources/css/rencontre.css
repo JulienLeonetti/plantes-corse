@@ -1,5 +1,3 @@
-
-/* Rencontre plein écran : vidéo, canvas 3D transparent, commandes et fiche. */
 .encounter-backdrop{display:block;padding:0;background:var(--forest);backdrop-filter:none}
 .encounter{position:relative;width:100%;height:100dvh;overflow:hidden;background:var(--forest);color:var(--cream)}
 .encounter-stage{position:absolute;inset:0;overflow:hidden;background:var(--forest)}
@@ -86,7 +84,6 @@
 @media(max-width:380px){.encounter-plant h2{font-size:20px}.encounter-panel{padding:13px 14px calc(16px + env(safe-area-inset-bottom))}.encounter-ar-button{margin-left:14px}}
 @media(prefers-reduced-motion:reduce){.encounter-character-state.is-speaking .guide-mouth{animation:none}}
 
-/* Interface mobile du scanner : caméra plein écran et commandes atteignables au pouce. */
 body{font-family:var(--font-body)}
 body.is-immersive:not(.is-scanning) .bottom-nav{display:none}
 .bottom-nav button{border-radius:14px;transition:background .18s,color .18s}
@@ -202,7 +199,6 @@ body.is-immersive:not(.is-scanning) .bottom-nav{display:none}
   #discovery-talk:active { transform: scale(.98); }
 }
 
-/* La vidéo reste en plein écran derrière le berger et le panneau. */
 #result-dialog .encounter-top {
   background: linear-gradient(180deg, rgb(8 24 15 / 82%), transparent);
   padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
