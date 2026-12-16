@@ -1,5 +1,3 @@
--- À exécuter dans le SQL Editor d'un projet Supabase neuf.
--- Le bucket reste privé. Les chemins de fichiers commencent par l'UUID du propriétaire.
 create extension if not exists pgcrypto;
 
 create table if not exists public.profiles (
@@ -32,7 +30,6 @@ create table if not exists public.discoveries (
 );
 create index if not exists discoveries_user_date_idx on public.discoveries(user_id, discovered_at desc);
 
--- Création automatique du profil quand un compte est créé.
 create or replace function public.create_profile_for_new_user()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -44,8 +41,6 @@ drop trigger if exists on_auth_user_created_maquis on auth.users;
 create trigger on_auth_user_created_maquis after insert on auth.users
 for each row execute function public.create_profile_for_new_user();
 
--- Quatre espèces présentes en Corse pour le catalogue initial.
--- Les champs sans source suffisante sont laissés sans affirmation de recette/légende.
 insert into public.plants(scientific_name, common_name, summary, corsica_status, facts) values
 ('Helichrysum italicum','Immortelle','Plante aromatique aux fleurs jaunes et au feuillage gris argenté.','présente en Corse',
  '{"caracteristiques":"L’immortelle a un feuillage étroit gris argenté et de petits bouquets de fleurs jaunes.","floraison":"La floraison se remarque généralement de la fin du printemps à l’été, selon le lieu.","lieux":"Elle est présente dans plusieurs milieux ouverts du maquis corse.","toxicite":"Une reconnaissance par photo ne suffit pas pour conclure à l’innocuité. Ne consommez pas une plante sans identification confirmée."}'),
