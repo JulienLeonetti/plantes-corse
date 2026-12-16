@@ -91,9 +91,7 @@ h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--
 @media (hover: hover){.button-outline:hover,.account-button:hover{background:var(--ciel);color:var(--forest)}}
 .button-danger{background:var(--terre-ink);color:var(--cream)}
 @media (hover: hover){.button-danger:hover{background:var(--forest)}}
-.plant-card-open,.plant-card-delete{background:var(--cream);color:var(--forest)}
-.plant-card-delete{color:var(--terre-ink);border-color:var(--terre)}
-@media (hover: hover){.plant-card-delete:hover{background:var(--terre-ink);color:var(--cream)}}
+.plant-card-open{background:var(--cream);color:var(--forest)}
 .eyebrow,.hero .eyebrow,.section-heading .eyebrow,.inventory-heading .eyebrow,.plant-card-date,.feature-number,.art-label{color:var(--terre-ink)}
 .eyebrow-line{background:var(--mer)}
 .hero,.dialog,.auth-dialog,.empty-state{background:var(--cream);color:var(--forest);border-color:var(--sable)}

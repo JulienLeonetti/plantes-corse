@@ -1,4 +1,4 @@
-import { createIcon, el, renderIcons } from './interface.js';
+import { el } from './interface.js';
 
 const discoveryAccents = ['#E98B3A', '#A966E8', '#5FADE0', '#69C979'];
 
@@ -304,11 +304,7 @@ export function createInventory(app) {
       openButton.textContent = 'Voir la fiche';
       openButton.setAttribute('aria-label', 'Ouvrir la fiche de ' + row.plant.common_name + ', ' + formatDate(row.date));
       openButton.addEventListener('click', () => openDiscovery(row.id, false, openButton));
-      const deleteButton = document.createElement('button'); deleteButton.type = 'button'; deleteButton.className = 'plant-card-delete';
-      deleteButton.append(createIcon('trash-2'), document.createTextNode('Supprimer'));
-      deleteButton.setAttribute('aria-label', 'Supprimer la découverte de ' + row.plant.common_name + ', ' + formatDate(row.date));
-      deleteButton.addEventListener('click', () => openDiscovery(row.id, true, deleteButton));
-      actions.append(openButton, deleteButton); body.append(actions); renderIcons(actions);
+      actions.append(openButton); body.append(actions);
       content.append(media, body); card.append(content);
       return card;
     });

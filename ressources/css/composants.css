@@ -221,12 +221,9 @@ input,textarea{font:inherit}
 
 .plant-card{position:relative}
 .plant-card-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:18px}
-.plant-card-open,.plant-card-delete{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--olive-dark);font-size:12px;font-weight:700}
+.plant-card-open{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--olive-dark);font-size:12px;font-weight:700}
 .plant-card-open::after{content:"";position:absolute;inset:0;border-radius:inherit;cursor:pointer}
 .plant-card-open:focus-visible::after{outline:3px solid var(--brown);outline-offset:5px}
-.plant-card-delete{position:relative;z-index:1;color:var(--brown);border-color:var(--brown)}
-@media (hover: hover){.plant-card-delete:hover{background:var(--brown);color:var(--white)}}
-.plant-card-delete svg{width:16px;height:16px;flex:none}
 .discovery-dialog {
   width: min(100%,760px)
 }
