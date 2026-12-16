@@ -5,7 +5,6 @@ export function createProfile(app) {
 
   function updateAccountButtons() {
     const connected = state.mode === 'account' && Boolean(state.user);
-    document.body.classList.toggle('is-guest', !state.mode);
     document.body.classList.toggle('is-connected', connected);
     el('top-menu-profile').setAttribute('aria-label', connected ? 'Mon profil, connecté' : 'Mon profil');
     el('top-menu-signout').hidden = !connected;

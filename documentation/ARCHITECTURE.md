@@ -4,7 +4,7 @@
 
 Application web statique sans framework ni compilation obligatoire.
 
-`index.html` charge les bibliothèques externes, `ressources/js/config.js`, les données botaniques,
+`index.html` charge les bibliothèques externes, `ressources/js/config.js`, les communes de Corse,
 `cartographie.js`, puis `ressources/js/principal.js` comme module ES natif.
 
 Les modules sont assemblés dans `principal.js` avant l’installation des gestionnaires
@@ -20,7 +20,7 @@ ne doivent pas créer de dépendances circulaires.
 | Authentification | `ressources/js/authentification.js` | `requestAuth()`, `submitAuth()`, `enterAccount()`, `clearAccountSession()` et `signOutFromAccount()`. |
 | Profil | `ressources/js/profil.js` | `updateAccountButtons()`, `openAccount()` et `renderAccountStats()`. Les statistiques utilisent l’herbier. |
 | Scanner | `ressources/js/scanner.js` | Caméra, capture, analyse, identification, position et sauvegarde : `openScanner()`, `startCamera()`, `captureAndAnalyze()`, `handlePhoto()`, `identifierPlante()`, `analyzePhoto()`, `saveEncounter()` et `openLocationPicker()`. `window.identifierPlante` reste disponible. |
-| Herbier et fiches | `ressources/js/herbier.js` | Affichage, détails, suppression, recherche guidée, démo, découvertes du compte et photos : `renderInventory()`, `openDiscovery()`, `deleteSelectedDiscovery()`, `openGuidedSearch()`, `loadDemo()`, `loadAccountDiscoveries()` et `refreshPhotos()`. Les données locales sont dans `donnees/plantes.js`. |
+| Herbier et fiches | `ressources/js/herbier.js` | Affichage, détails, suppression, recherche guidée, découvertes du compte et photos : `renderInventory()`, `openDiscovery()`, `deleteSelectedDiscovery()`, `openGuidedSearch()`, `loadAccountDiscoveries()` et `refreshPhotos()`. Le catalogue provient de Supabase. |
 | Carte | `ressources/js/cartographie.js`, `navigation.js`, `herbier.js` | `createDiscoveryMap()` gère Leaflet, les marqueurs et MapLibre; `addTo()` gère le contour de repli. `renderMap()` affiche la carte et `mapPoints()` filtre les découvertes. |
 | Rencontres | `ressources/js/rencontre.js`, `rencontre-3d.js`, `audio-plantes.js` | `showResult()` ouvre le berger et ses sujets, `getPlantAudio()` résout les MP3 déclarés, `stopAudio()` libère le lecteur. Three.js est chargé à la demande. |
 | Services | `ressources/js/services.js`, `worker/index.js` | `createServices()` et `workerRequest()`. Le client de compte est créé une seule fois; `worker/index.js` contient le service distant. |

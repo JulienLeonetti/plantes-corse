@@ -31,23 +31,17 @@
   display:grid;gap:12px;width:min(100%,410px);color:var(--cream);text-align:center;
 }
 .auth-welcome-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.auth-choice,.auth-guest{
+.auth-choice{
   min-height:46px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--cream) 62%,transparent);
   border-radius:999px;background:transparent;color:var(--cream);font-size:14px;font-weight:800;line-height:1.25;
 }
 .auth-choice{border-color:var(--orange)}
 .auth-choice-primary{background:var(--orange);color:var(--forest)}
 .auth-choice:disabled{opacity:.55;cursor:default}
-.auth-guest{
-  display:inline-flex;align-items:center;justify-content:center;justify-self:center;gap:7px;
-  padding-inline:4px;border-color:transparent;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--yellow);
-}
-.auth-guest .lucide{width:16px;height:16px;flex:none}
 .auth-welcome p{margin:0;font-size:12px;line-height:1.45}
 .auth-welcome :focus-visible{outline-color:var(--orange);outline-offset:3px}
 @media (hover: hover){
   .auth-choice:enabled:hover{background:var(--orange-fonce);border-color:var(--orange-fonce);color:var(--forest)}
-  .auth-guest:hover{text-decoration-thickness:2px}
 }
 .auth-header h2{
   margin:3px 0 0;color:var(--cream);font-family:var(--font-display);font-size:clamp(30px,7vw,40px);

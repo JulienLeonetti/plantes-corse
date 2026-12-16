@@ -168,7 +168,6 @@ export function createScanner(app) {
     el('photo-preview').removeAttribute('src'); el('preview-area').hidden = true;
     el('scan-progress').hidden = true;
     clearScanError();
-    el('demo-choice').hidden = state.mode !== 'demo'; el('demo-plant').value = '';
     el('camera-input').value = ''; el('gallery-input').value = '';
     app.navigation.openDialog(scanDialog);
     app.encounter.loadEncounterModule().then(module => module.preloadBerger()).catch(() => {
@@ -270,13 +269,6 @@ export function createScanner(app) {
 
   async function identifierPlante(blob) {
     if (!isValidPhoto(blob)) throw new Error('Choisissez une photo JPEG ou PNG de 10 Mo maximum.');
-    if (state.mode === 'demo') {
-      const id = el('demo-plant').value;
-      if (!id || !window.PLANTES[id]) throw new Error('En mode démo, choisissez une plante pour simuler la reconnaissance.');
-      return { demo: true, recognized: true, plantId: id, scientificName: window.PLANTES[id].latin,
-        commonName: window.PLANTES[id].nom, score: null, bestMatch: window.PLANTES[id].latin,
-        results: [{ species: { scientificNameWithoutAuthor: window.PLANTES[id].latin }, score: null }] };
-    }
     const form = new FormData(); form.append('image', blob, 'plante.jpg');
     return (await app.services.workerRequest('/identify', form, true)).json();
   }
@@ -295,15 +287,6 @@ export function createScanner(app) {
       if (found.recognized === false || !Array.isArray(found.results) || !found.results.length) {
         console.info('[Pl@ntNet] Rejet : aucune plante détectée');
         throw new Error('La reconnaissance n’a renvoyé aucun résultat. Réessayez ou choisissez une autre photo.');
-      }
-      if (state.mode === 'demo') {
-        if (state.photo.source !== 'upload') scanStatus('Recherche de votre position…');
-        const position = state.photo.source === 'upload' ? null : await getPosition();
-        if (token !== state.scanToken) return;
-        const row = { id: crypto.randomUUID(), plantId: found.plantId, plant: app.inventory.localPlant(found.plantId),
-          photoUrl: state.photo.dataUrl, date: new Date().toISOString(), position, score: null, demo: true };
-        app.encounter.showResult(row, 'Vous pouvez ajouter cette découverte à votre herbier.');
-        return;
       }
       const best = found.results[0];
       const score = Number(best && best.score);
@@ -341,36 +324,26 @@ export function createScanner(app) {
       const finalPhoto = state.photo;
       if (!finalPhoto || !finalPhoto.blob) throw new Error('Photo indisponible.');
       const row = state.current;
-      if (state.mode === 'demo') {
-        row.photoUrl = finalPhoto.dataUrl;
-        row.date = new Date().toISOString();
-        state.discoveries.unshift(row);
-        if (!app.inventory.saveDemo()) {
-          state.discoveries.shift();
-          throw new Error('Mémoire locale pleine. Libérez de la place avant d’enregistrer.');
-        }
-      } else {
-        if (!db || !state.user) throw new Error('Votre session a expiré.');
-        const uid = state.user.id;
-        const path = uid + '/' + crypto.randomUUID() + '.jpg';
-        const storage = db.storage.from(bucket);
-        const uploaded = await storage.upload(path, finalPhoto.blob, { contentType: 'image/jpeg', upsert: false });
-        if (uploaded.error) throw new Error('Envoi de la photo échoué : ' + uploaded.error.message);
-        let inserted = false;
-        try {
-          if (state.mode !== 'account' || !state.user || state.user.id !== uid) throw new Error('Session interrompue.');
-          const signed = await storage.createSignedUrl(path, 3600);
-          if (signed.error) throw new Error('Photo envoyée, mais URL inaccessible : ' + signed.error.message);
-          const saved = await db.from('discoveries').insert({ user_id: uid, plant_id: row.plant.id,
-            latitude: row.position && row.position.lat, longitude: row.position && row.position.lng,
-            confidence: row.score, photo_path: path }).select('id,discovered_at').single();
-          if (saved.error) throw new Error('Enregistrement échoué : ' + saved.error.message);
-          inserted = true;
-          if (state.mode !== 'account' || state.user?.id !== uid) return;
-          state.discoveries.unshift({ ...row, id: saved.data.id, date: saved.data.discovered_at,
-            photoUrl: signed.data.signedUrl, photoPath: path, signedAt: Date.now(), pending: false });
-        } catch (error) { if (!inserted) await storage.remove([path]); throw error; }
-      }
+      if (!db || !state.user) throw new Error('Votre session a expiré.');
+      const uid = state.user.id;
+      const path = uid + '/' + crypto.randomUUID() + '.jpg';
+      const storage = db.storage.from(bucket);
+      const uploaded = await storage.upload(path, finalPhoto.blob, { contentType: 'image/jpeg', upsert: false });
+      if (uploaded.error) throw new Error('Envoi de la photo échoué : ' + uploaded.error.message);
+      let inserted = false;
+      try {
+        if (state.mode !== 'account' || !state.user || state.user.id !== uid) throw new Error('Session interrompue.');
+        const signed = await storage.createSignedUrl(path, 3600);
+        if (signed.error) throw new Error('Photo envoyée, mais URL inaccessible : ' + signed.error.message);
+        const saved = await db.from('discoveries').insert({ user_id: uid, plant_id: row.plant.id,
+          latitude: row.position && row.position.lat, longitude: row.position && row.position.lng,
+          confidence: row.score, photo_path: path }).select('id,discovered_at').single();
+        if (saved.error) throw new Error('Enregistrement échoué : ' + saved.error.message);
+        inserted = true;
+        if (state.mode !== 'account' || state.user?.id !== uid) return;
+        state.discoveries.unshift({ ...row, id: saved.data.id, date: saved.data.discovered_at,
+          photoUrl: signed.data.signedUrl, photoPath: path, signedAt: Date.now(), pending: false });
+      } catch (error) { if (!inserted) await storage.remove([path]); throw error; }
       state.saveInProgress = false;
       app.navigation.closeDialog(resultDialog);
       app.navigation.showView('plantes');

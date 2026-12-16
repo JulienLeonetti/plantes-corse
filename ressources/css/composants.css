@@ -2,9 +2,8 @@
 .brand-mark .lucide{width:23px;height:23px}
 .strip-symbol .lucide{width:32px;height:32px}
 .empty-state>span .lucide{width:40px;height:40px}
-.account-button,.text-link,.demo-button,.encounter-close,.encounter-ar-button,.question-buttons button,.encounter-kicker{display:inline-flex;align-items:center;gap:7px}
+.account-button,.text-link,.encounter-close,.encounter-ar-button,.question-buttons button,.encounter-kicker{display:inline-flex;align-items:center;gap:7px}
 .account-button .lucide,.question-buttons button .lucide,.encounter-kicker .lucide,.encounter-ar-button .lucide{width:16px;height:16px}
-.demo-button{display:flex;justify-content:space-between}
 .icon-close{display:grid;place-items:center}
 .icon-close .lucide{width:20px;height:20px}
 .plant-card-location,.popup-location{display:flex;align-items:flex-start;gap:6px}

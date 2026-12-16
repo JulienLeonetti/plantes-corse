@@ -143,7 +143,6 @@ h1 em,h2 em,.hero h1 em,.inventory-heading h1 em,.auth-dialog h2 em{color:var(--
 #auth-form input,.conversation-form input,.location-picker,.location-choices button{background:var(--cream);color:var(--forest);border-color:var(--sable)}
 .location-choices button[aria-pressed="true"]{background:var(--forest);color:var(--cream)}
 .auth-dialog>p:not(.eyebrow){color:var(--terre-ink)}
-.auth-dialog .demo-button{color:var(--forest);border-color:var(--line)}
 .discovery-dialog h2,.dialog h2{line-height:1.25}
 .discovery-meta{color:var(--forest)}
 .encounter-close{background:var(--forest);color:var(--cream);border-color:var(--sable)}

@@ -33,7 +33,7 @@
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
   </script>
 </head>
-<body class="is-home is-guest is-starting">
+<body class="is-home is-starting">
   <div class="app-shell">
     <header class="app-header">
       <nav id="home-navigation" class="home-navigation" aria-label="Navigation principale sur ordinateur">
@@ -49,7 +49,7 @@
         <nav id="top-menu-panel" class="top-menu-panel" aria-label="Menu de navigation" hidden>
           <div class="top-menu-session">
             <i data-lucide="sprout" aria-hidden="true"></i>
-            <div class="top-menu-session-guest"><strong>Invité</strong><small>Dans cet onglet</small></div>
+            <div><strong>Non connecté</strong></div>
           </div>
           <button type="button" data-home aria-current="page"><i data-lucide="house" aria-hidden="true"></i><span>Accueil</span></button>
           <button id="top-menu-profile" type="button" data-account><i data-lucide="user-round" aria-hidden="true"></i><span>Mon profil</span></button>
@@ -137,10 +137,6 @@
             <button id="import-photo" class="capture-button" type="button"><i data-lucide="image" aria-hidden="true"></i><span>Importer une photo</span></button>
             <button id="stop-camera" class="capture-camera-stop" type="button" aria-label="Couper la caméra" hidden><i data-lucide="video-off" aria-hidden="true"></i></button>
           </div>
-          <label id="demo-choice" class="capture-demo" for="demo-plant" hidden>
-            <span>Plante simulée en mode démo</span>
-            <select id="demo-plant"><option value="">Choisir</option><option value="immortelle">Immortelle</option><option value="nepita">Nepita</option><option value="myrte">Myrte</option><option value="arbousier">Arbousier</option></select>
-          </label>
           <input id="camera-input" type="file" accept="image/jpeg,image/png" capture="environment" hidden>
           <input id="gallery-input" type="file" accept="image/jpeg,image/png" hidden>
           <div id="scan-progress" class="capture-status" role="status" hidden><i data-lucide="loader-circle" class="icon-spin" aria-hidden="true"></i><span id="scan-status">Analyse de la plante…</span></div>
@@ -312,7 +308,6 @@
           <button type="button" class="auth-choice" data-auth-view="signup">Créer un compte</button>
         </div>
         <p id="auth-availability" role="status" hidden>La connexion et l’inscription sont momentanément indisponibles.</p>
-        <button id="demo-button" class="auth-guest" type="button">Continuer en tant qu’invité<i data-lucide="arrow-right" aria-hidden="true"></i></button>
       </div>
       <div id="auth-content" class="auth-content" hidden>
         <form id="auth-form" novalidate>
@@ -358,7 +353,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@1.56.0/dist/umd/lucide.min.js" integrity="sha384-kxA7XQbo2ctlLRLh12oGZC6Eao0ELKI4y0lTRMBSLC37U2AuNf0F7s8r0bChYAAF" crossorigin="anonymous"></script>
   <script src="ressources/js/config.js" onerror="window.MAQUIS_CONFIG_MISSING=true"></script>
-  <script src="donnees/plantes.js"></script>
   <script src="donnees/communes-corse.js"></script>
   <script src="ressources/js/cartographie.js"></script>
   <script type="module" src="ressources/js/principal.js"></script>

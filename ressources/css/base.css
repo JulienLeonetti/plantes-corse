@@ -1075,17 +1075,6 @@ h1,h2,h3,.brand,.map-side strong{font-family:var(--font-body);font-weight:650;le
 #auth-form .button {
   margin-top: 9px
 }
-.demo-button {
-  width: 100%;
-  border: 0;
-  border-top: 1px solid var(--line);
-  background: transparent;
-  color: var(--olive);
-  padding: 20px 0 2px;
-  text-align: left;
-  font-size: 13px;
-  font-weight: 700
-}
 .auth-dialog .auth-note {
   font-size: max(var(--mobile-label-min,0px),11px)!important;
   margin: 8px 0 0

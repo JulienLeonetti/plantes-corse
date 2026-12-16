@@ -78,14 +78,6 @@ export function createAuth(app) {
     finally { signingOut = false; el('account-signout').disabled = false; }
   }
 
-  function enterDemo() {
-    state.scanToken++; state.mode = 'demo'; state.user = null; state.discoveries = app.inventory.loadDemo();
-    app.profile.updateAccountButtons();
-    el('inventory-subtitle').textContent = 'Mode démo · découvertes enregistrées uniquement dans cet onglet.';
-    app.inventory.renderInventory();
-    finishAuth();
-  }
-
   async function enterAccount(session) {
     if (state.recoveringPassword) return;
     if (!session || !session.user) return;
@@ -309,7 +301,6 @@ export function createAuth(app) {
     }));
     el('auth-form').addEventListener('input', () => setAuthMessage());
     el('auth-form').addEventListener('submit', submitAuth);
-    el('demo-button').addEventListener('click', enterDemo);
   }
 
   return {

@@ -11,8 +11,8 @@ export function createInventory(app) {
   const { authDialog, guidedDialog, guidedOptions, guidedToggle, views } = app.elements;
   const { bucket, db } = app.services;
 
-  const demoKey = 'maquis.decouvertes.v1';
-  try { localStorage.removeItem(demoKey); } catch (_) {}
+  try { localStorage.removeItem('maquis.decouvertes.v1'); } catch (_) {}
+  try { sessionStorage.removeItem('maquis.decouvertes.v1'); } catch (_) {}
 
   let cleaningPhotos = false;
 
@@ -20,28 +20,6 @@ export function createInventory(app) {
 
   let guidedRequest = 0;
 
-  function localPlant(id) {
-    const p = window.PLANTES[id];
-    return { scientific_name: p.latin, common_name: p.nom, summary: p.resume, corsica_status: 'présente en Corse', questions: p.questions };
-  }
-
-  function loadDemo() {
-    try {
-      const rows = JSON.parse(sessionStorage.getItem(demoKey) || '[]');
-      return Array.isArray(rows) ? rows.filter(row => row && window.PLANTES[row.plantId]).map(row => ({
-        id: row.id, plantId: row.plantId, plant: localPlant(row.plantId), photoUrl: row.photo,
-        date: row.date, position: row.position, score: null, demo: true
-      })) : [];
-    } catch (_) { return []; }
-  }
-
-  function saveDemo() {
-    try {
-      sessionStorage.setItem(demoKey, JSON.stringify(state.discoveries.map(row => ({
-        id: row.id, plantId: row.plantId, photo: row.photoUrl, date: row.date, position: row.position
-      })))); return true;
-    } catch (_) { return false; }
-  }
 
   async function loadAccountDiscoveries(uid) {
     const query = await db.from('discoveries').select('id,discovered_at,latitude,longitude,confidence,photo_path,plants(id,scientific_name,common_name,summary,corsica_status,facts)').eq('user_id', uid).order('discovered_at', { ascending: false });
@@ -103,6 +81,7 @@ export function createInventory(app) {
   }
 
   async function openGuidedSearch(event) {
+    if (!db || !state.user) { app.auth.requestAuth(); return; }
     if (state.activeDialog && state.activeDialog !== authDialog) app.navigation.closeDialog(state.activeDialog);
     state.guidedReturnFocus = event.currentTarget;
     const request = ++guidedRequest;
@@ -116,16 +95,11 @@ export function createInventory(app) {
     showGuidedChoice('Chargement du catalogue…');
     app.navigation.openDialog(guidedDialog);
     try {
-      let plants;
-      if (state.mode === 'account' && state.user) {
-        const uid = state.user.id;
-        const result = await db.from('plants').select('*').order('common_name');
-        if (result.error) throw result.error;
-        if (state.user?.id !== uid) return;
-        plants = result.data || [];
-      } else {
-        plants = Object.keys(window.PLANTES).map(id => ({ ...localPlant(id), demoId: id }));
-      }
+      const uid = state.user.id;
+      const result = await db.from('plants').select('*').order('common_name');
+      if (result.error) throw result.error;
+      if (state.user?.id !== uid) return;
+      const plants = result.data || [];
       if (!isCurrent()) return;
       if (!plants.length) throw new Error('Aucune plante disponible dans le catalogue.');
       const template = el('guided-option-template').content.firstElementChild;
@@ -156,7 +130,7 @@ export function createInventory(app) {
     if (!selection) return;
     const plant = guidedPlants[Number(selection.value)];
     app.navigation.closeDialog(guidedDialog); state.scanToken++; app.scanner.stopCamera(); state.photo = null;
-    app.encounter.showResult({ id: 'guided-' + plant.scientific_name, plant, photoUrl: '', date: null, position: null, demo: state.mode !== 'account' }, 'Recherche guidée', { kind: 'guided' });
+    app.encounter.showResult({ id: 'guided-' + plant.scientific_name, plant, photoUrl: '', date: null, position: null }, 'Recherche guidée', { kind: 'guided' });
   }
 
   function orderedDiscoveries() {
@@ -253,31 +227,26 @@ export function createInventory(app) {
     state.deletingDiscovery = true; el('confirm-delete').disabled = true; el('cancel-delete').disabled = true; el('discovery-talk').disabled = true;
     el('discovery-error').textContent = '';
     try {
-      if (state.mode === 'demo') {
-        const previous = state.discoveries; state.discoveries = state.discoveries.filter(item => item.id !== row.id);
-        if (!saveDemo()) { state.discoveries = previous; throw new Error('La suppression n’a pas pu être enregistrée dans cet onglet.'); }
-      } else {
-        if (!uid || !db || !row.photoPath || !row.photoPath.startsWith(uid + '/')) throw new Error('La propriété de cette photo n’a pas pu être vérifiée.');
-        const result = await db.from('discoveries').delete().eq('user_id', uid).eq('id', row.id).select('id');
-        if (result.error) throw result.error;
-        if (!result.data || !result.data.some(item => item.id === row.id)) throw new Error('Observation non supprimée : session expirée ou accès refusé.');
-        if (state.mode === originalMode && state.user && state.user.id === uid) state.discoveries = state.discoveries.filter(item => item.id !== row.id);
-        const queued = storePendingPhotos(uid, [...pendingPhotos(uid), row.photoPath]);
-        let removed;
-        try { removed = await db.storage.from(bucket).remove([row.photoPath]); }
-        catch (error) { removed = { error }; }
-        if (removed.error) {
-          if (state.mode === originalMode && state.user && state.user.id === uid) {
-            state.selectedDiscovery = null; renderInventory(); if (state.discoveryMap?.initialized) app.navigation.renderMap();
-            el('delete-confirmation').hidden = true; el('discovery-delete').hidden = true;
-            el('detail-retry-cleanup').hidden = !queued;
-            el('discovery-error').textContent = 'Observation supprimée, mais sa photo privée reste stockée : ' + removed.error.message + (queued ? ' Vous pouvez réessayer.' : ' Le suivi local est indisponible. Chemin de la photo à supprimer : ' + row.photoPath);
-          }
-          return;
+      if (!uid || !db || !row.photoPath || !row.photoPath.startsWith(uid + '/')) throw new Error('La propriété de cette photo n’a pas pu être vérifiée.');
+      const result = await db.from('discoveries').delete().eq('user_id', uid).eq('id', row.id).select('id');
+      if (result.error) throw result.error;
+      if (!result.data || !result.data.some(item => item.id === row.id)) throw new Error('Observation non supprimée : session expirée ou accès refusé.');
+      if (state.mode === originalMode && state.user && state.user.id === uid) state.discoveries = state.discoveries.filter(item => item.id !== row.id);
+      const queued = storePendingPhotos(uid, [...pendingPhotos(uid), row.photoPath]);
+      let removed;
+      try { removed = await db.storage.from(bucket).remove([row.photoPath]); }
+      catch (error) { removed = { error }; }
+      if (removed.error) {
+        if (state.mode === originalMode && state.user && state.user.id === uid) {
+          state.selectedDiscovery = null; renderInventory(); if (state.discoveryMap?.initialized) app.navigation.renderMap();
+          el('delete-confirmation').hidden = true; el('discovery-delete').hidden = true;
+          el('detail-retry-cleanup').hidden = !queued;
+          el('discovery-error').textContent = 'Observation supprimée, mais sa photo privée reste stockée : ' + removed.error.message + (queued ? ' Vous pouvez réessayer.' : ' Le suivi local est indisponible. Chemin de la photo à supprimer : ' + row.photoPath);
         }
-        if (queued) storePendingPhotos(uid, pendingPhotos(uid).filter(path => path !== row.photoPath));
+        return;
       }
-      if (state.mode === originalMode && (originalMode === 'demo' || (state.user && state.user.id === uid))) {
+      if (queued) storePendingPhotos(uid, pendingPhotos(uid).filter(path => path !== row.photoPath));
+      if (state.mode === originalMode && state.user && state.user.id === uid) {
         state.selectedDiscovery = null; renderInventory(); if (state.discoveryMap?.initialized) app.navigation.renderMap();
         state.deletingDiscovery = false; app.navigation.closeDialog(el('discovery-dialog'));
       }
@@ -393,7 +362,7 @@ export function createInventory(app) {
   }
 
   return {
-    localPlant, loadDemo, saveDemo, loadAccountDiscoveries, refreshPhotos, formatDate, formatLocation,
+    loadAccountDiscoveries, refreshPhotos, formatDate, formatLocation,
     openDiscovery, renderInventory, mapPoints, bindGuidedSearch, bindDiscoveries
   };
 }
