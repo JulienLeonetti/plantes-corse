@@ -13,22 +13,22 @@
   <meta name="theme-color" content="#162919">
   <meta name="description" content="Découvrez les plantes de Corse, gardez vos trouvailles et retrouvez-les sur la carte.">
   <title>Bulabuledda — À la rencontre du maquis corse</title>
-  <link rel="icon" type="image/webp" href="images/bulabuledda-logo-creme.webp">
+  <link rel="icon" type="image/webp" href="ressources/images/logo-bulabuledda-creme.webp">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="assets/css/style.css">
-  <link rel="stylesheet" href="assets/css/encounter.css">
-  <link rel="stylesheet" href="assets/css/components.css">
-  <link rel="stylesheet" href="assets/css/map-components.css">
-  <link rel="stylesheet" href="assets/css/navigation-mobile.css">
-  <link rel="stylesheet" href="assets/css/theme.css">
-  <link rel="stylesheet" href="assets/css/home.css">
-  <link rel="stylesheet" href="assets/css/navigation.css">
-  <link rel="stylesheet" href="assets/css/inventory.css">
-  <link rel="stylesheet" href="assets/css/map.css">
-  <link rel="stylesheet" href="assets/css/auth.css">
-  <link rel="stylesheet" href="assets/css/profile.css">
-  <link rel="stylesheet" href="assets/css/journal.css">
-  <link rel="stylesheet" href="assets/css/scanner.css">
+  <link rel="stylesheet" href="ressources/css/base.css">
+  <link rel="stylesheet" href="ressources/css/rencontre.css">
+  <link rel="stylesheet" href="ressources/css/composants.css">
+  <link rel="stylesheet" href="ressources/css/composants-carte.css">
+  <link rel="stylesheet" href="ressources/css/navigation-mobile.css">
+  <link rel="stylesheet" href="ressources/css/theme.css">
+  <link rel="stylesheet" href="ressources/css/accueil.css">
+  <link rel="stylesheet" href="ressources/css/navigation.css">
+  <link rel="stylesheet" href="ressources/css/herbier.css">
+  <link rel="stylesheet" href="ressources/css/carte.css">
+  <link rel="stylesheet" href="ressources/css/authentification.css">
+  <link rel="stylesheet" href="ressources/css/profil.css">
+  <link rel="stylesheet" href="ressources/css/journal.css">
+  <link rel="stylesheet" href="ressources/css/scanner.css">
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
   </script>
@@ -49,7 +49,7 @@
         <nav id="top-menu-panel" class="top-menu-panel" aria-label="Menu de navigation" hidden>
           <div class="top-menu-session">
             <i data-lucide="sprout" aria-hidden="true"></i>
-            <div class="top-menu-session-guest"><strong>Invité</strong><small>Sur cet appareil</small></div>
+            <div class="top-menu-session-guest"><strong>Invité</strong><small>Dans cet onglet</small></div>
           </div>
           <button type="button" data-home aria-current="page"><i data-lucide="house" aria-hidden="true"></i><span>Accueil</span></button>
           <button id="top-menu-profile" type="button" data-account><i data-lucide="user-round" aria-hidden="true"></i><span>Mon profil</span></button>
@@ -62,7 +62,7 @@
       <section id="view-scanner" class="view" aria-labelledby="scanner-title">
         <div class="landing-stage">
           <div class="landing-mobile-brand">
-            <img src="images/bulabuledda-logo-creme.webp" alt="Bulabuledda" width="768" height="512" loading="lazy" decoding="async">
+            <img src="ressources/images/logo-bulabuledda-creme.webp" alt="Bulabuledda" width="768" height="512" loading="lazy" decoding="async">
           </div>
           <div class="landing-copy">
             <h1 id="scanner-title">La Corse<br>se découvre<br><em>de près</em></h1>
@@ -72,7 +72,7 @@
             <p class="landing-story-detail">Au détour d’un sentier, mettez un nom sur les plantes qui vous entourent. Écoutez leurs histoires et composez, au fil des balades, votre propre herbier de Corse.</p>
           </div>
           <div class="landing-art">
-            <img class="landing-landscape" src="images/corse-paysage.avif" width="2670" height="1780" decoding="async" alt="Le soleil traverse les pins et éclaire les fleurs du maquis corse.">
+            <img class="landing-landscape" src="ressources/images/paysage-corse.avif" width="2670" height="1780" decoding="async" alt="Le soleil traverse les pins et éclaire les fleurs du maquis corse.">
           </div>
         </div>
 
@@ -104,7 +104,6 @@
     </main>
   </div>
 
-  <!-- La navigation principale comporte volontairement trois boutons seulement. -->
   <nav class="bottom-nav" aria-label="Navigation principale">
     <button type="button" data-view="plantes" aria-label="Plantes, ouvrir l'herbier"><span class="nav-icon"><i data-lucide="leaf" aria-hidden="true"></i></span><span>Plantes</span></button>
     <button type="button" data-view="scanner" class="is-active" aria-label="Scanner, photographier une plante" aria-current="page"><span class="nav-icon"><i data-lucide="scan-line" aria-hidden="true"></i></span><span>Scanner</span></button>
@@ -117,7 +116,7 @@
         <h2 id="scan-dialog-title" class="capture-title">Scanner une plante</h2>
         <div class="capture-stage" role="group" aria-label="Aperçu de l’image">
           <div class="capture-placeholder" aria-hidden="true">
-            <img class="landing-landscape" src="images/corse-paysage.avif" width="2670" height="1780" loading="lazy" decoding="async" alt="">
+            <img class="landing-landscape" src="ressources/images/paysage-corse.avif" width="2670" height="1780" loading="lazy" decoding="async" alt="">
           </div>
           <div id="scanner-live" class="capture-live" hidden>
             <video id="scanner-video" autoplay muted playsinline aria-label="Vue en direct de la caméra"></video>
@@ -159,7 +158,6 @@
     <section class="encounter" role="dialog" aria-modal="true" aria-labelledby="result-title">
       <div class="encounter-stage" id="encounter-stage">
         <video id="encounter-video" autoplay muted playsinline aria-label="Vue en direct de la caméra" hidden></video>
-        <!-- Canvas Three.js transparent devant le flux caméra. En WebXR, le navigateur fournit la caméra AR. -->
         <div id="encounter-canvas" class="encounter-canvas" aria-label="Berger en trois dimensions"></div>
         <div id="encounter-speech-indicator" class="encounter-character-state">
           <span class="guide-mouth" aria-hidden="true"></span>
@@ -302,7 +300,7 @@
   <div id="auth-dialog" class="dialog-backdrop" hidden>
     <section class="dialog auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-intro">
       <header class="auth-header">
-        <div class="auth-brand"><img class="auth-logo" src="images/bulabuledda-logo-creme.webp" alt="" width="768" height="512" decoding="async"></div>
+        <div class="auth-brand"><img class="auth-logo" src="ressources/images/logo-bulabuledda-creme.webp" alt="" width="768" height="512" decoding="async"></div>
         <h2 id="auth-title" tabindex="-1">Bulabuledda</h2>
         <p id="auth-intro">Choisissez comment continuer.</p>
         <button id="auth-back" class="icon-close" type="button" data-auth-view="welcome" aria-label="Retour aux options de connexion" hidden><i data-lucide="arrow-left" aria-hidden="true"></i></button>
@@ -357,12 +355,12 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@1.56.0/dist/umd/lucide.min.js" integrity="sha384-kxA7XQbo2ctlLRLh12oGZC6Eao0ELKI4y0lTRMBSLC37U2AuNf0F7s8r0bChYAAF" crossorigin="anonymous"></script>
-  <script src="config.js" onerror="window.MAQUIS_CONFIG_MISSING=true"></script>
-  <script src="data/plantes.js"></script>
-  <script src="data/communes-corse.js"></script>
-  <script src="assets/js/cartography.js"></script>
-  <script type="module" src="assets/js/script.js"></script>
+  <script src="ressources/js/config.js" onerror="window.MAQUIS_CONFIG_MISSING=true"></script>
+  <script src="donnees/plantes.js"></script>
+  <script src="donnees/communes-corse.js"></script>
+  <script src="ressources/js/cartographie.js"></script>
+  <script type="module" src="ressources/js/principal.js"></script>
 </body>
 </html>
