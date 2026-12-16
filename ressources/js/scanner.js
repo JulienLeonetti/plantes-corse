@@ -1,4 +1,4 @@
-import { el, setButtonContent } from './ui.js';
+import { el, setButtonContent } from './interface.js';
 
 export function createScanner(app) {
   const { state } = app;
@@ -147,7 +147,6 @@ export function createScanner(app) {
     }, 'image/jpeg', 0.9));
   }
 
-  // Un échantillon presque entièrement noir indique souvent une trame non prête.
   function hasUsablePixels(context, width, height) {
     const sample = document.createElement('canvas'); sample.width = 24; sample.height = 24;
     const sampled = sample.getContext('2d');
@@ -173,7 +172,6 @@ export function createScanner(app) {
     el('camera-input').value = ''; el('gallery-input').value = '';
     app.navigation.openDialog(scanDialog);
     app.encounter.loadEncounterModule().then(module => module.preloadBerger()).catch(() => {
-      // La rencontre réessaiera le chargement si nécessaire.
     });
   }
 
@@ -182,7 +180,6 @@ export function createScanner(app) {
       file.size > 0 && file.size <= 10_000_000;
   }
 
-  // Montre immédiatement le fichier, puis en conserve une copie JPEG légère du même cliché.
   function preparePhoto(file) {
     return new Promise((resolve, reject) => {
       if (!isValidPhoto(file)) { reject(new Error('Choisissez une photo JPEG ou PNG de 10 Mo maximum.')); return; }
@@ -222,7 +219,7 @@ export function createScanner(app) {
     stopCamera();
     clearScanError();
     try {
-      const preparation = preparePhoto(file); // L'aperçu est posé avant le travail asynchrone.
+      const preparation = preparePhoto(file);
       scanStatus('Préparation de la photo…');
       const ready = await preparation;
       if (token !== state.scanToken) return;
@@ -271,7 +268,6 @@ export function createScanner(app) {
     });
   }
 
-  // Point de branchement Pl@ntNet. La clé reste dans les variables du Cloudflare Worker.
   async function identifierPlante(blob) {
     if (!isValidPhoto(blob)) throw new Error('Choisissez une photo JPEG ou PNG de 10 Mo maximum.');
     if (state.mode === 'demo') {
@@ -316,8 +312,6 @@ export function createScanner(app) {
         console.info('[Pl@ntNet] Rejet : résultat incomplet', { scientificName, score });
         throw new Error('Pl@ntNet a renvoyé un résultat incomplet. Réessayez avec une photo plus nette.');
       }
-      // Calamintha nepeta est un synonyme botanique documenté de Clinopodium nepeta.
-      // La fiche affichée et enregistrée vient toujours de la base Supabase.
       const catalogName = scientificName === 'Calamintha nepeta' ? 'Clinopodium nepeta' : scientificName;
       const match = await db.from('plants').select('*').eq('scientific_name', catalogName).maybeSingle();
       if (match.error) throw new Error('Catalogue corse indisponible : ' + match.error.message);

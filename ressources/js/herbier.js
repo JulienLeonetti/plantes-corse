@@ -1,4 +1,4 @@
-import { createIcon, el, renderIcons } from './ui.js';
+import { createIcon, el, renderIcons } from './interface.js';
 
 const discoveryAccents = ['#E98B3A', '#A966E8', '#5FADE0', '#69C979'];
 
@@ -12,6 +12,7 @@ export function createInventory(app) {
   const { bucket, db } = app.services;
 
   const demoKey = 'maquis.decouvertes.v1';
+  try { localStorage.removeItem(demoKey); } catch (_) {}
 
   let cleaningPhotos = false;
 
@@ -26,7 +27,7 @@ export function createInventory(app) {
 
   function loadDemo() {
     try {
-      const rows = JSON.parse(localStorage.getItem(demoKey) || '[]');
+      const rows = JSON.parse(sessionStorage.getItem(demoKey) || '[]');
       return Array.isArray(rows) ? rows.filter(row => row && window.PLANTES[row.plantId]).map(row => ({
         id: row.id, plantId: row.plantId, plant: localPlant(row.plantId), photoUrl: row.photo,
         date: row.date, position: row.position, score: null, demo: true
@@ -36,7 +37,7 @@ export function createInventory(app) {
 
   function saveDemo() {
     try {
-      localStorage.setItem(demoKey, JSON.stringify(state.discoveries.map(row => ({
+      sessionStorage.setItem(demoKey, JSON.stringify(state.discoveries.map(row => ({
         id: row.id, plantId: row.plantId, photo: row.photoUrl, date: row.date, position: row.position
       })))); return true;
     } catch (_) { return false; }
@@ -81,14 +82,12 @@ export function createInventory(app) {
     const radians = value => value * Math.PI / 180;
     let nearest = null, shortest = Infinity;
     (window.COMMUNES_CORSE || []).forEach(commune => {
-      // Distance à vol d'oiseau jusqu'à la mairie, repère du bourg ou du village.
       const a = Math.sin(radians(commune.lat - position.lat) / 2) ** 2 +
         Math.cos(radians(position.lat)) * Math.cos(radians(commune.lat)) *
         Math.sin(radians(commune.lng - position.lng) / 2) ** 2;
       const distance = 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
       if (distance < shortest) { shortest = distance; nearest = commune; }
     });
-    // Évite d'afficher une commune corse pour une découverte éloignée de l'île.
     if (!nearest || shortest > 50) return 'Ville ou village indisponible';
     return (/^[aeiouyàâäéèêëîïôöùûüœ]/i.test(nearest.nom) ? 'Près d’' : 'Près de ') + nearest.nom;
   }
@@ -256,7 +255,7 @@ export function createInventory(app) {
     try {
       if (state.mode === 'demo') {
         const previous = state.discoveries; state.discoveries = state.discoveries.filter(item => item.id !== row.id);
-        if (!saveDemo()) { state.discoveries = previous; throw new Error('La suppression n’a pas pu être enregistrée sur cet appareil.'); }
+        if (!saveDemo()) { state.discoveries = previous; throw new Error('La suppression n’a pas pu être enregistrée dans cet onglet.'); }
       } else {
         if (!uid || !db || !row.photoPath || !row.photoPath.startsWith(uid + '/')) throw new Error('La propriété de cette photo n’a pas pu être vérifiée.');
         const result = await db.from('discoveries').delete().eq('user_id', uid).eq('id', row.id).select('id');

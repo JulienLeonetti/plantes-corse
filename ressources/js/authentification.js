@@ -1,4 +1,4 @@
-import { createIcon, el, renderIcons, setButtonContent } from './ui.js';
+import { createIcon, el, renderIcons, setButtonContent } from './interface.js';
 
 export const expiredRecovery = 'Ce lien de réinitialisation est expiré ou invalide. Demandez un nouveau lien.';
 
@@ -81,7 +81,7 @@ export function createAuth(app) {
   function enterDemo() {
     state.scanToken++; state.mode = 'demo'; state.user = null; state.discoveries = app.inventory.loadDemo();
     app.profile.updateAccountButtons();
-    el('inventory-subtitle').textContent = 'Mode démo · découvertes enregistrées sur cet appareil.';
+    el('inventory-subtitle').textContent = 'Mode démo · découvertes enregistrées uniquement dans cet onglet.';
     app.inventory.renderInventory();
     finishAuth();
   }

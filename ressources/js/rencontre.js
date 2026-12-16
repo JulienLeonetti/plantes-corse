@@ -1,6 +1,6 @@
-import { el, setButtonContent } from './ui.js';
+import { el, setButtonContent } from './interface.js';
 
-import { audioTopics, getPlantAudio } from './plant-audio.js';
+import { audioTopics, getPlantAudio } from './audio-plantes.js';
 
 export function createEncounter(app) {
   const { state } = app;
@@ -17,7 +17,7 @@ export function createEncounter(app) {
 
   function loadEncounterModule() {
     if (!encounterModule) {
-      encounterModule = import('./encounter3d.js').catch(error => {
+      encounterModule = import('./rencontre-3d.js').catch(error => {
         encounterModule = null;
         throw error;
       });

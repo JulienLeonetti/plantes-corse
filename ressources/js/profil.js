@@ -1,4 +1,4 @@
-import { el } from './ui.js';
+import { el } from './interface.js';
 
 export function createProfile(app) {
   const { state } = app;

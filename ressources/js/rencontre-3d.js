@@ -1,12 +1,10 @@
-// Rencontre en réalité augmentée : Three.js est chargé par l'import map de index.html.
-// Le chargement du modèle peut commencer pendant la prise de vue.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 let bergerModel;
 export function preloadBerger() {
   if (!bergerModel) {
-    bergerModel = new GLTFLoader().loadAsync('images/berger.glb').catch(error => {
+    bergerModel = new GLTFLoader().loadAsync('ressources/modeles/berger.glb').catch(error => {
       bergerModel = null;
       throw error;
     });
@@ -77,7 +75,6 @@ export function createEncounter3D({ container, overlay, onStatus }) {
   observer.observe(container);
   resize();
 
-  // Un glissement fait tourner le personnage ; la caméra vidéo reste fixe.
   renderer.domElement.addEventListener('pointerdown', event => {
     pointerX = event.clientX;
     renderer.domElement.setPointerCapture(event.pointerId);
@@ -97,7 +94,7 @@ export function createEncounter3D({ container, overlay, onStatus }) {
         const bounds = new THREE.Box3().setFromObject(model);
         const center = bounds.getCenter(new THREE.Vector3());
         const height = Math.max(bounds.max.y - bounds.min.y, 0.01);
-        const scale = 1.8 / height; // En WebXR, le berger mesure environ 1,80 m.
+        const scale = 1.8 / height;
         model.scale.setScalar(scale);
         model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
         figure.add(model);
@@ -170,7 +167,6 @@ export function createEncounter3D({ container, overlay, onStatus }) {
     const eye = viewer.transform.position;
     placement.lookAt(eye.x, placement.position.y, eye.z);
     placement.updateMatrix();
-    // Pose unique dans le referenceSpace. Aucun nouveau hit-test ne la modifiera.
     fixedMatrix.copy(placement.matrix);
     placement.matrixAutoUpdate = false;
     placement.matrix.copy(fixedMatrix);
@@ -178,7 +174,6 @@ export function createEncounter3D({ container, overlay, onStatus }) {
     placed = true;
     setXRStatus('Berger placé');
 
-    // L'ancre affine le suivi. Si elle manque, fixedMatrix reste la pose définitive.
     if (typeof hit.createAnchor === 'function') {
       const session = xrSession;
       try {
@@ -208,7 +203,6 @@ export function createEncounter3D({ container, overlay, onStatus }) {
           relativeToAnchor.copy(anchorMatrix).invert().multiply(fixedMatrix);
           anchorBound = true;
         }
-        // La pose est exprimée dans l'espace de l'ancre ; ignorer le bruit minime.
         nextAnchorMatrix.multiplyMatrices(anchorMatrix, relativeToAnchor);
         if (nextAnchorMatrix.elements.some((value, index) => Math.abs(value - placement.matrix.elements[index]) > 0.004))
           placement.matrix.copy(nextAnchorMatrix);
@@ -225,20 +219,18 @@ export function createEncounter3D({ container, overlay, onStatus }) {
     if (!pose || pose.emulatedPosition) { clearStableHits(); return; }
     const q = pose.transform.orientation;
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w));
-    if (up.y < 0.8) { clearStableHits(); return; } // Écarter les murs et surfaces inclinées.
+    if (up.y < 0.8) { clearStableHits(); return; }
     const p = pose.transform.position;
     const point = new THREE.Vector3(p.x, p.y, p.z);
     const first = stableHits[0];
     if (first && (point.distanceTo(first) > 0.08 || Math.abs(point.y - first.y) > 0.04)) clearStableHits();
     if (!stableHits.length) firstStableAt = time;
     stableHits.push(point);
-    // Plusieurs résultats proches pendant au moins 300 ms avant de figer la pose.
     if (stableHits.length >= 8 && time - firstStableAt >= 300) placeOnStableSurface(hit, pose, viewer);
   }
   async function startAR() {
     if (!active || !modelReady || !navigator.xr) throw new Error('WebXR AR indisponible sur cet appareil.');
     const generation = ++arGeneration;
-    // DOM Overlay conserve les commandes pendant la session AR.
     const session = await navigator.xr.requestSession('immersive-ar', {
       requiredFeatures: ['local', 'dom-overlay', 'hit-test'],
       optionalFeatures: ['anchors'],
@@ -255,7 +247,7 @@ export function createEncounter3D({ container, overlay, onStatus }) {
     anchorBound = false;
     referenceReset = false;
     clearStableHits();
-    placement.visible = false; // Pas de personnage flottant en attendant le sol.
+    placement.visible = false;
     const onReferenceReset = () => {
       if (placed && !anchor) { referenceReset = true; setXRStatus('Suivi interrompu'); }
     };

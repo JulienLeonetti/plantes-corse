@@ -3,7 +3,6 @@ export const audioTopics = Object.freeze({
   usages: 'Usages', precautions: 'Précautions', habitat: 'Habitat'
 });
 
-// Inscrire uniquement les sujets dont le MP3 a été ajouté.
 const recordings = new Map([
   ['Helichrysum italicum', { slug: 'helichrysum-italicum', topics: [] }],
   ['Clinopodium nepeta', { slug: 'clinopodium-nepeta', topics: [] }],

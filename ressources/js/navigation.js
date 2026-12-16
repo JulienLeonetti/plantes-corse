@@ -1,4 +1,4 @@
-import { createIcon, el, renderIcons } from './ui.js';
+import { createIcon, el, renderIcons } from './interface.js';
 
 export function createNavigation(app) {
   const { state } = app;
@@ -123,7 +123,6 @@ export function createNavigation(app) {
       start = { identifier, clientX, clientY };
     }, { capture: true, passive: true });
 
-    // Safari can refresh the page even when CSS disables overscroll.
     document.addEventListener('touchmove', event => {
       if (!start || event.touches.length !== 1 || window.scrollY > 0) return;
       const touch = event.touches[0];

@@ -1,11 +1,11 @@
 import { createServices } from './services.js';
 import { createNavigation } from './navigation.js';
-import { createAuth, expiredRecovery } from './auth.js';
-import { createProfile } from './profile.js';
+import { createAuth, expiredRecovery } from './authentification.js';
+import { createProfile } from './profil.js';
 import { createScanner } from './scanner.js';
-import { createInventory } from './inventory.js';
-import { createEncounter } from './encounter.js';
-import { el, renderIcons } from './ui.js';
+import { createInventory } from './herbier.js';
+import { createEncounter } from './rencontre.js';
+import { el, renderIcons } from './interface.js';
 
 const views = { scanner: el('view-scanner'), plantes: el('view-plantes'), carte: el('view-carte') };
 const scanDialog = el('scan-dialog');

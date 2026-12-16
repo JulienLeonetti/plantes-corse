@@ -1,4 +1,4 @@
-/* Carte originale Bulabuledda. Données et licences : data/CARTOGRAPHIE.md. */
+/* Carte originale Bulabuledda. Données et licences : documentation/CARTOGRAPHIE.md. */
 (function () {
   'use strict';
   let libraries;
@@ -29,7 +29,6 @@
       let points = L.LineUtil.simplify(ring.map(([x, y]) => L.point(x, y)), .0035).map(point => [point.x, point.y]);
       if (points.length < 5) return ring;
       points.pop();
-      // Deux passages de Chaikin : un trait souple à l'échelle de l'île.
       for (let pass = 0; pass < 2; pass++) {
         const rounded = [];
         points.forEach((a, index) => {
@@ -45,7 +44,6 @@
   }
 
   function createStyle(contour) {
-    // Le navigateur sait résoudre color-mix(), contrairement au parseur du style vectoriel.
     const sample = document.createElement('canvas');
     sample.width = sample.height = 1;
     const context = sample.getContext('2d', { willReadFrequently: true });
@@ -80,14 +78,12 @@
       ]
     };
     if (contour) {
-      // On conserve le dessin réel de la Corse et de ses îlots, sans les terres voisines.
       const polygons = contour.geometry.type === 'MultiPolygon' ? contour.geometry.coordinates : [contour.geometry.coordinates];
       style.sources.island = { type: 'geojson', data: { type: 'FeatureCollection', features: [
         { ...contour, properties: { overview: false } },
         { ...softenContour(contour), properties: { overview: true } }
       ] } };
       style.sources.sea = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], ...polygons.map(polygon => polygon[0])] } } };
-      // Les aplats restent sous les tuiles ; le contour reste au-dessus du fond.
       style.layers[0].paint['background-color'] = sea;
       style.layers.splice(1, 0,
         { id: 'halo-ile', type: 'line', source: 'island', filter: ['==', 'overview', true], maxzoom: 9, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cream, 'line-width': 13, 'line-opacity': .4 } },
@@ -121,7 +117,6 @@
       const element = document.createElement('span'); element.innerHTML = art; element.setAttribute('aria-hidden', 'true');
       L.marker([lat, lng], { icon: L.divIcon({ className: 'carto-drawing carto-' + kind, html: element, iconSize: size, iconAnchor: [size[0] / 2, size[1] / 2] }), pane: 'botanical-drawings', interactive: false, keyboard: false }).addTo(drawings);
     }
-    // Repères illustrés : forêts d'Aïtone et de l'Ospedale, Monte Cinto et Bavella.
     pin(42.26, 8.88, tree, 'tree', [30, 36]); pin(41.66, 9.2, tree, 'tree', [30, 36]);
     pin(42.38, 8.95, mountain, 'mountain', [40, 34]); pin(41.8, 9.22, mountain, 'mountain', [40, 34]);
     [
@@ -171,10 +166,9 @@
     vectorPane.style.pointerEvents = 'none';
     const credits = L.control.attribution({ position: 'topleft', prefix: false }).addTo(map);
     credits.addAttribution('&copy; IGN');
-    // Le contour local donne immédiatement une vraie carte, même sans WebGL.
     const fallback = L.layerGroup().addTo(map);
     let vectorReady = false;
-    const contour = fetch('data/corse-contour.geojson').then(response => { if (!response.ok) throw new Error('Contour indisponible'); return response.json(); }).then(geometry => {
+    const contour = fetch('donnees/contour-corse.geojson').then(response => { if (!response.ok) throw new Error('Contour indisponible'); return response.json(); }).then(geometry => {
       const illustration = softenContour(geometry);
       const outline = L.geoJSON(illustration, { interactive: false, style: { color: color('forest'), weight: 2.7, lineJoin: 'round', fillColor: color('cream'), fillOpacity: 1 } }).addTo(fallback);
       map.on('zoomend', () => { if (!vectorReady) outline.clearLayers().addData(map.getZoom() < 10 ? illustration : geometry); });
