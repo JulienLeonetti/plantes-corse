@@ -1,9 +1,3 @@
-/* Cloudflare Worker sans dépendance. Configurez les variables et le binding avant la mise en service.
-   Secrets : PLANTNET_API_KEY, SUPABASE_URL, SUPABASE_ANON_KEY.
-   Variable : ALLOWED_ORIGINS (origines exactes séparées par des virgules).
-   Binding Rate Limiting : IDENTIFY_RATE_LIMITER (par exemple 10 requêtes par minute).
-   Aucun secret ne doit être copié dans le site statique. */
-
 const json = (body, status = 200, cors = {}) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors }
 });
@@ -71,7 +65,6 @@ async function identify(request, env, cors, userId) {
   url.searchParams.set('api-key', env.PLANTNET_API_KEY);
   url.searchParams.set('lang', 'fr');
   url.searchParams.set('nb-results', '5');
-  // Laisser le rejet de Pl@ntNet actif : aucun paramètre no-reject=true.
   const upstream = await fetch(url, { method: 'POST', body: outgoing });
   if (upstream.status === 404) {
     const details = await upstream.text();
