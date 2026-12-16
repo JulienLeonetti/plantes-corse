@@ -239,6 +239,7 @@ export function createScanner(app) {
     el('scan-error-card').hidden = true;
     el('retry-button').hidden = true;
     el('native-photo').hidden = true;
+    el('identify-live').disabled = false;
   }
 
   function scanError(message, { nativeCamera = false } = {}) {
@@ -246,6 +247,7 @@ export function createScanner(app) {
     el('scan-error').textContent = message;
     el('scan-error-card').hidden = false;
     el('native-photo').hidden = !nativeCamera;
+    el('identify-live').disabled = Boolean(state.cameraStream);
     const retry = el('retry-button');
     retry.hidden = nativeCamera || (!state.cameraStream && !state.photo);
     retry.textContent = state.cameraStream ? 'Reprendre la photo' : 'Relancer l’analyse';
