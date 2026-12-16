@@ -48,13 +48,13 @@
   flex-direction: column;
   position: relative;
   min-width: 0;
-  padding: 2px;
+  padding: 0;
   overflow: hidden;
-  border: 8px solid var(--discovery-accent, var(--yellow));
+  border: 4px solid var(--discovery-accent, var(--yellow));
   border-radius: 30px;
   background: var(--cream);
   color: var(--forest);
-  box-shadow: inset 0 0 0 2px var(--forest), var(--card-shadow);
+  box-shadow: var(--card-shadow);
 }
 #view-plantes .plant-card--small { width: auto; }
 #view-plantes .inventory-grid[data-count="1"] > .plant-card--small {
@@ -249,15 +249,35 @@
 .plant-card--large .plant-card-body { padding: clamp(14px, 3vw, 22px); }
 #discovery-dialog .icon-close {
   z-index: 1;
-  top: 10px;
-  right: 10px;
+  top: 6px;
+  right: 6px;
   display: grid;
   place-items: center;
-  background: var(--paper-inner);
+  padding: 0;
+  background: transparent;
   color: var(--forest);
-  border: 1px solid var(--forest);
+  border: 0;
   border-radius: 50%;
-  box-shadow: 0 3px 12px rgb(6 19 11 / 20%);
+}
+#discovery-dialog .icon-close::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--paper-inner);
+  box-shadow: 0 1px 5px rgb(6 19 11 / 22%);
+}
+#discovery-dialog .icon-close .lucide {
+  position: relative;
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}
+#discovery-dialog .icon-close:focus-visible::before {
+  box-shadow: 0 0 0 2px var(--forest), 0 0 0 4px var(--cream);
+}
+@media (hover: hover) {
+  #discovery-dialog .icon-close:hover::before { background: var(--yellow); }
 }
 #discovery-latin {
   margin: 6px 0 0;
